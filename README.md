@@ -1,5 +1,7 @@
 # BuddyGram
 
+**Живая версия:** https://buddygram-nx4e.onrender.com
+
 Мессенджер на React + Vite, бэкенд — Supabase (Auth, Postgres, Realtime, Storage).
 Регистрация по username, поиск людей, текстовые и голосовые сообщения, статусы «в сети»
 и «печатает…», галочки прочтения. Работает с телефона и компьютера одновременно.
