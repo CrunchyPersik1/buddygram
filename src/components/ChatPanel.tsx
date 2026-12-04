@@ -1,10 +1,11 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Avatar from './Avatar';
+import CircleRecorder from './CircleRecorder';
 import MessageBubble from './MessageBubble';
 import Recorder from './Recorder';
 import type { Message, Profile } from '../lib/types';
 import { fmtDay, sameDay } from '../lib/utils';
-import { IconBack, IconMic, IconSend } from './Icons';
+import { IconBack, IconCircleVideo, IconGift, IconMic, IconSend } from './Icons';
 
 type Props = {
   me: string;
@@ -15,8 +16,11 @@ type Props = {
   typing: boolean;
   onSendText: (text: string) => Promise<void>;
   onSendVoice: (blob: Blob, durationMs: number, ext: string) => Promise<void>;
+  onSendCircle: (blob: Blob, durationMs: number, ext: string) => Promise<void>;
   onBack: () => void;
   onTyping: () => void;
+  onOpenProfile: () => void;
+  onOpenGift: () => void;
 };
 
 export default function ChatPanel({
@@ -28,11 +32,14 @@ export default function ChatPanel({
   typing,
   onSendText,
   onSendVoice,
+  onSendCircle,
   onBack,
   onTyping,
+  onOpenProfile,
+  onOpenGift,
 }: Props) {
   const [draft, setDraft] = useState('');
-  const [recording, setRecording] = useState(false);
+  const [record, setRecord] = useState<'voice' | 'circle' | null>(null);
   const [sendError, setSendError] = useState('');
   const listRef = useRef<HTMLDivElement>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
@@ -40,7 +47,7 @@ export default function ChatPanel({
 
   useEffect(() => {
     setDraft('');
-    setRecording(false);
+    setRecord(null);
     setSendError('');
     stickRef.current = true;
     if (taRef.current) taRef.current.style.height = 'auto';
@@ -89,12 +96,17 @@ export default function ChatPanel({
           <IconBack size={20} />
         </button>
 
-        <Avatar profile={peer} size={40} online={online} />
+        <button type="button" className="chat-header-person" onClick={onOpenProfile}>
+          <Avatar profile={peer} size={40} online={online} />
+          <span className="chat-header-info">
+            <span className="chat-title">{peer?.display_name ?? 'Пользователь'}</span>
+            <span className={`chat-sub${typing ? ' typing' : ''}`}>{sub}</span>
+          </span>
+        </button>
 
-        <div className="chat-header-info">
-          <div className="chat-title">{peer?.display_name ?? 'Пользователь'}</div>
-          <div className={`chat-sub${typing ? ' typing' : ''}`}>{sub}</div>
-        </div>
+        <button type="button" className="icon-btn chat-gift" onClick={onOpenGift} aria-label="Подарить">
+          <IconGift size={20} />
+        </button>
       </header>
 
       <div
@@ -110,7 +122,7 @@ export default function ChatPanel({
           <div className="thread-empty">
             <Avatar profile={peer} size={76} />
             <h3>{peer?.display_name ?? 'Новый чат'}</h3>
-            <p>Ни одного сообщения. Скажи привет — или запиши голосовое.</p>
+            <p>Ни одного сообщения. Скажи привет, запиши голосовое или кружочек.</p>
           </div>
         ) : (
           <div className="thread">
@@ -161,12 +173,20 @@ export default function ChatPanel({
 
       {sendError ? <div className="composer-error">{sendError}</div> : null}
 
-      {recording ? (
+      {record === 'voice' ? (
         <Recorder
-          onClose={() => setRecording(false)}
+          onClose={() => setRecord(null)}
           onSend={async (blob, ms, ext) => {
             stickRef.current = true;
             await onSendVoice(blob, ms, ext);
+          }}
+        />
+      ) : record === 'circle' ? (
+        <CircleRecorder
+          onClose={() => setRecord(null)}
+          onSend={async (blob, ms, ext) => {
+            stickRef.current = true;
+            await onSendCircle(blob, ms, ext);
           }}
         />
       ) : (
@@ -196,14 +216,25 @@ export default function ChatPanel({
                 <IconSend size={19} />
               </button>
             ) : (
-              <button
-                type="button"
-                className="composer-btn"
-                onClick={() => setRecording(true)}
-                aria-label="Голосовое сообщение"
-              >
-                <IconMic size={20} />
-              </button>
+              <>
+                <button
+                  type="button"
+                  className="composer-btn"
+                  onClick={() => setRecord('circle')}
+                  aria-label="Кружочек"
+                  title="Кружочек"
+                >
+                  <IconCircleVideo size={21} />
+                </button>
+                <button
+                  type="button"
+                  className="composer-btn"
+                  onClick={() => setRecord('voice')}
+                  aria-label="Голосовое сообщение"
+                >
+                  <IconMic size={20} />
+                </button>
+              </>
             )}
           </div>
           <div className="composer-hint">Enter — отправить · Shift+Enter — новая строка</div>

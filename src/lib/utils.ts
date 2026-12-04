@@ -54,8 +54,32 @@ export function sameDay(a: string, b: string): boolean {
 export function previewOf(m: Message | null | undefined): string {
   if (!m) return '';
   if (m.kind === 'voice') return '🎤 Голосовое сообщение';
+  if (m.kind === 'circle') return '⭕ Кружочек';
+  if (m.kind === 'gift') return '🎁 Подарок';
   const body = (m.body ?? '').replace(/\s+/g, ' ').trim();
   return body.length > 60 ? body.slice(0, 60) + '…' : body;
+}
+
+/** Сжимает картинку перед загрузкой: 4K-фото не должны лететь в Storage как есть */
+export async function shrinkImage(file: File, maxSide = 1280, quality = 0.86): Promise<Blob> {
+  if (!file.type.startsWith('image/')) return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+    if (scale === 1 && file.size < 900_000) return file;
+    const w = Math.round(bitmap.width * scale);
+    const h = Math.round(bitmap.height * scale);
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return file;
+    ctx.drawImage(bitmap, 0, 0, w, h);
+    const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/jpeg', quality));
+    return blob ?? file;
+  } catch {
+    return file;
+  }
 }
 
 export function emailFor(username: string): string {
@@ -117,4 +141,27 @@ export function extForMime(mime: string): string {
   if (mime.includes('mpeg')) return 'mp3';
   if (mime.includes('wav')) return 'wav';
   return 'bin';
+}
+
+export function pickVideoMime(): string {
+  if (typeof MediaRecorder === 'undefined') return '';
+  const candidates = [
+    'video/webm;codecs=vp9,opus',
+    'video/webm;codecs=vp8,opus',
+    'video/webm',
+    'video/mp4',
+  ];
+  for (const c of candidates) {
+    try {
+      if (MediaRecorder.isTypeSupported(c)) return c;
+    } catch {
+      /* ignore */
+    }
+  }
+  return '';
+}
+
+export function extForVideo(mime: string): string {
+  if (mime.includes('mp4')) return 'mp4';
+  return 'webm';
 }

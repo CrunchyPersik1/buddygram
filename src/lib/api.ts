@@ -1,19 +1,23 @@
 import { supabase } from './supabase';
-import type { Message, Profile } from './types';
+import type { Message, Profile, ProfilePatch } from './types';
 import { emailFor } from './utils';
 
 /* ----------------------------- auth ----------------------------- */
 
+export async function isUsernameFree(username: string): Promise<boolean> {
+  const { data, error } = await supabase().rpc('username_available', { u: username.trim().toLowerCase() });
+  if (error) {
+    console.warn('username_available failed', error.message);
+    return true;
+  }
+  return data !== false;
+}
+
 export async function signUp(username: string, password: string, displayName: string) {
   const u = username.trim().toLowerCase();
 
-  const { data: free, error: checkError } = await supabase().rpc('username_available', { u });
-  if (checkError) {
-    // RPC может отсутствовать, если SQL не прогнан — не блокируем регистрацию
-    console.warn('username_available failed', checkError.message);
-  } else if (free === false) {
-    throw new Error('Этот username уже занят');
-  }
+  const free = await isUsernameFree(u);
+  if (!free) throw new Error('Этот username уже занят');
 
   const { data, error } = await supabase().auth.signUp({
     email: emailFor(u),
@@ -59,9 +63,10 @@ export async function createProfile(id: string, username: string, displayName: s
   return data as Profile;
 }
 
-export async function updateProfile(id: string, patch: Partial<Pick<Profile, 'display_name'>>): Promise<void> {
-  const { error } = await supabase().from('profiles').update(patch).eq('id', id);
+export async function updateProfile(id: string, patch: ProfilePatch): Promise<Profile> {
+  const { data, error } = await supabase().from('profiles').update(patch).eq('id', id).select().single();
   if (error) throw error;
+  return data as Profile;
 }
 
 export async function searchProfiles(query: string, me: string): Promise<Profile[]> {
@@ -154,6 +159,76 @@ export async function sendVoice(
   return data as Message;
 }
 
+export async function sendCircle(
+  me: string,
+  peer: string,
+  blob: Blob,
+  durationMs: number,
+  ext: string,
+): Promise<Message> {
+  const path = `${me}/${crypto.randomUUID()}.${ext}`;
+  const contentType = (blob.type || 'video/webm').split(';')[0];
+
+  const { error: uploadError } = await supabase()
+    .storage.from('circle')
+    .upload(path, blob, { contentType, cacheControl: '3600', upsert: false });
+  if (uploadError) {
+    if (/row-level security|not authorized|permission|policy/i.test(uploadError.message)) {
+      throw new Error(
+        'Нет прав на загрузку кружочка. Проверь bucket «circle» — SQL в supabase/schema.sql.',
+      );
+    }
+    throw uploadError;
+  }
+
+  const { data, error } = await supabase()
+    .from('messages')
+    .insert({
+      sender_id: me,
+      recipient_id: peer,
+      kind: 'circle',
+      video_path: path,
+      duration_ms: Math.round(durationMs),
+    })
+    .select()
+    .single();
+  if (error) throw new Error(rlsHint(error.message));
+  return data as Message;
+}
+
+export async function sendGift(peer: string, giftId: string, note: string): Promise<Message> {
+  const { data, error } = await supabase().rpc('send_gift', {
+    p_recipient: peer,
+    p_gift: giftId,
+    p_note: note.trim() || null,
+  });
+  if (error) {
+    if (/Не хватает|Себе подарок|Такого подарка|Нужно войти/i.test(error.message)) {
+      throw new Error(error.message);
+    }
+    throw new Error(rlsHint(error.message));
+  }
+  return data as Message;
+}
+
+export async function claimBonus(): Promise<number> {
+  const { data, error } = await supabase().rpc('claim_bonus');
+  if (error) throw new Error(error.message);
+  return data as number;
+}
+
+export async function fetchGifts(userId: string): Promise<Message[]> {
+  const { data, error } = await supabase()
+    .from('messages')
+    .select('*')
+    .eq('recipient_id', userId)
+    .eq('kind', 'gift')
+    .order('created_at', { ascending: false })
+    .limit(60);
+  if (error) throw error;
+  return (data ?? []) as Message[];
+}
+
 export async function markRead(me: string, peer: string): Promise<void> {
   const { error } = await supabase()
     .from('messages')
@@ -164,17 +239,43 @@ export async function markRead(me: string, peer: string): Promise<void> {
   if (error) throw error;
 }
 
-/* ----------------------------- audio ---------------------------- */
+/* ----------------------------- storage --------------------------- */
 
 const urlCache = new Map<string, { url: string; exp: number }>();
 
-export async function getAudioUrl(path: string): Promise<string> {
+export function publicMediaUrl(path: string | null | undefined): string | null {
+  if (!path) return null;
+  if (/^https?:\/\//i.test(path)) return path;
+  return supabase().storage.from('media').getPublicUrl(path).data.publicUrl;
+}
+
+export async function uploadImage(me: string, file: Blob, folder: 'avatars' | 'banners'): Promise<string> {
+  const ext = (file.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg').split(';')[0];
+  const path = `${me}/${folder}/${crypto.randomUUID()}.${ext}`;
+  const { error } = await supabase()
+    .storage.from('media')
+    .upload(path, file, { contentType: file.type || 'image/jpeg', cacheControl: '31536000', upsert: false });
+  if (error) {
+    if (/row-level security|not authorized|permission|policy/i.test(error.message)) {
+      throw new Error('Нет прав на загрузку картинки. Проверь bucket «media» — SQL в supabase/schema.sql.');
+    }
+    throw error;
+  }
+  return path;
+}
+
+export async function getSignedUrl(bucket: 'voice' | 'circle', path: string): Promise<string> {
+  const key = `${bucket}:${path}`;
   const now = Date.now();
-  const cached = urlCache.get(path);
+  const cached = urlCache.get(key);
   if (cached && cached.exp > now + 60_000) return cached.url;
 
-  const { data, error } = await supabase().storage.from('voice').createSignedUrl(path, 3600);
-  if (error || !data) throw error ?? new Error('Не удалось получить ссылку на аудио');
-  urlCache.set(path, { url: data.signedUrl, exp: now + 3_600_000 });
+  const { data, error } = await supabase().storage.from(bucket).createSignedUrl(path, 3600);
+  if (error || !data) throw error ?? new Error('Не удалось получить ссылку на файл');
+  urlCache.set(key, { url: data.signedUrl, exp: now + 3_600_000 });
   return data.signedUrl;
+}
+
+export function getAudioUrl(path: string): Promise<string> {
+  return getSignedUrl('voice', path);
 }

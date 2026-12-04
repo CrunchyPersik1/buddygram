@@ -1,11 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RealtimeChannel, Session } from '@supabase/supabase-js';
-import { fetchMyMessages, fetchProfile, fetchProfiles, markRead, searchProfiles, sendText, sendVoice } from '../lib/api';
+import {
+  fetchMyMessages,
+  fetchProfile,
+  fetchProfiles,
+  markRead,
+  searchProfiles,
+  sendCircle,
+  sendText,
+  sendVoice,
+} from '../lib/api';
 import { supabase } from '../lib/supabase';
+import { applyTheme } from '../lib/theme';
 import type { Message, Profile } from '../lib/types';
 import { fmtListTime, previewOf, sanitizeSearch } from '../lib/utils';
 import Avatar from './Avatar';
 import ChatPanel from './ChatPanel';
+import GiftPicker from './GiftPicker';
+import ProfileCard from './ProfileCard';
 import Settings from './Settings';
 import { IconClose, IconSearch, IconSettings, IconUsers } from './Icons';
 
@@ -28,6 +40,8 @@ export default function Messenger({ session, profile }: Props) {
   const [peerTyping, setPeerTyping] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [cardPeer, setCardPeer] = useState<string | null>(null);
+  const [giftOpen, setGiftOpen] = useState(false);
   const [bootError, setBootError] = useState('');
 
   const profilesRef = useRef<Record<string, Profile>>({ [profile.id]: profile });
@@ -41,6 +55,10 @@ export default function Messenger({ session, profile }: Props) {
   useEffect(() => {
     profilesRef.current = profiles;
   }, [profiles]);
+
+  useEffect(() => {
+    applyTheme(meProfile.theme);
+  }, [meProfile.theme]);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -103,6 +121,11 @@ export default function Messenger({ session, profile }: Props) {
         const m = payload.new as Message;
         if (m.sender_id !== me && m.recipient_id !== me) return;
         setMessages((prev) => prev.map((x) => (x.id === m.id ? { ...x, ...m } : x)));
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles' }, (payload) => {
+        const p = payload.new as Profile;
+        setProfiles((prev) => ({ ...prev, [p.id]: p }));
+        if (p.id === me) setMeProfile(p);
       })
       .subscribe();
 
@@ -231,6 +254,27 @@ export default function Messenger({ session, profile }: Props) {
       setMessages((prev) => (prev.some((x) => x.id === row.id) ? prev : [...prev, row]));
     },
     [activePeer, me],
+  );
+
+  const handleSendCircle = useCallback(
+    async (blob: Blob, durationMs: number, ext: string) => {
+      if (!activePeer) return;
+      const row = await sendCircle(me, activePeer, blob, durationMs, ext);
+      setMessages((prev) => (prev.some((x) => x.id === row.id) ? prev : [...prev, row]));
+    },
+    [activePeer, me],
+  );
+
+  const handleGiftSent = useCallback(
+    (row: Message) => {
+      setMessages((prev) => (prev.some((x) => x.id === row.id) ? prev : [...prev, row]));
+      void fetchProfile(me).then((p) => {
+        if (!p) return;
+        setMeProfile(p);
+        setProfiles((prev) => ({ ...prev, [p.id]: p }));
+      });
+    },
+    [me],
   );
 
   /* ---------------------------- derived --------------------------- */
@@ -413,8 +457,11 @@ export default function Messenger({ session, profile }: Props) {
             typing={peerTyping}
             onSendText={handleSendText}
             onSendVoice={handleSendVoice}
+            onSendCircle={handleSendCircle}
             onBack={() => setActivePeer(null)}
             onTyping={notifyTyping}
+            onOpenProfile={() => setCardPeer(activePeer)}
+            onOpenGift={() => setGiftOpen(true)}
           />
         ) : (
           <div className="chat-empty">
@@ -439,10 +486,34 @@ export default function Messenger({ session, profile }: Props) {
         <Settings
           profile={meProfile}
           onClose={() => setSettingsOpen(false)}
+          onToast={showToast}
           onProfileChange={(p) => {
             setMeProfile(p);
             setProfiles((prev) => ({ ...prev, [p.id]: p }));
           }}
+        />
+      ) : null}
+
+      {cardPeer && profiles[cardPeer] ? (
+        <ProfileCard
+          profile={profiles[cardPeer]}
+          online={online.has(cardPeer)}
+          onClose={() => setCardPeer(null)}
+          onMessage={() => setCardPeer(null)}
+          onGift={() => {
+            setCardPeer(null);
+            setGiftOpen(true);
+          }}
+        />
+      ) : null}
+
+      {giftOpen && activePeer && profiles[activePeer] ? (
+        <GiftPicker
+          peer={profiles[activePeer]}
+          balance={meProfile.buddy_balance}
+          onClose={() => setGiftOpen(false)}
+          onSent={handleGiftSent}
+          onToast={showToast}
         />
       ) : null}
 
