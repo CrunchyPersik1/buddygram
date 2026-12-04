@@ -451,6 +451,9 @@ html[data-theme='fog'] .composer-btn.send {
   justify-content: space-between;
   padding: 2px 8px 12px;
 }
+.tg-nav-head .icon-btn {
+  display: none;
+}
 .tg-nav-head h2 {
   margin: 0;
   font-size: 20px;
@@ -2095,6 +2098,9 @@ html[data-theme='fog'] .gift-send {
     display: flex;
   }
   .tg-back {
+    display: grid;
+  }
+  .tg-nav-head .icon-btn {
     display: grid;
   }
   .tg-close-desktop {
