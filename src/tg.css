@@ -3089,50 +3089,30 @@ html[data-theme='fog'] .gift-send {
   opacity: 0.6;
 }
 
-/* коллекционные подарки (NFT): официальный арт Telegram + парение */
-.gift-still {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  line-height: 0;
-}
-
+/* Коллекционные (NFT): обычный арт + живая CSS-анимация, без 3D-модели */
 .gift-nft {
   position: relative;
   display: inline-grid;
   place-items: center;
   flex: none;
   line-height: 0;
-}
-
-/* NFT-анимация: тот же золотой ореол, но под Lottie-слоем */
-.gift-lottie-nft {
-  position: relative;
   isolation: isolate;
 }
 
-.gift-lottie-nft::before {
-  content: '';
-  position: absolute;
-  inset: 8%;
-  z-index: -1;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 196, 92, 0.3), rgba(255, 140, 60, 0) 68%);
-  filter: blur(12px);
-  pointer-events: none;
-}
-
+/* тёплый ореол подарка, дышит вместе с артом */
 .gift-nft::before {
   content: '';
   position: absolute;
-  inset: 6%;
+  inset: 4%;
+  z-index: -1;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 196, 92, 0.34), rgba(255, 140, 60, 0) 68%);
+  background: radial-gradient(circle, rgba(255, 196, 92, 0.4), rgba(255, 140, 60, 0) 68%);
   filter: blur(10px);
   pointer-events: none;
+  animation: nftHalo 4.6s ease-in-out infinite;
 }
 
-.gift-nft img {
+.gift-nft-art {
   position: relative;
   width: 100%;
   height: 100%;
@@ -3140,16 +3120,85 @@ html[data-theme='fog'] .gift-send {
   user-select: none;
   -webkit-user-drag: none;
   filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.38));
-  animation: nftFloat 4.6s ease-in-out infinite;
+  animation: nftFloat 5.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* блик, скользящий по самому арту (маска повторяет силуэт картинки) */
+.gift-nft-shine {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 34%,
+    rgba(255, 255, 255, 0.5) 47%,
+    rgba(255, 255, 255, 0.75) 50%,
+    rgba(255, 255, 255, 0.5) 53%,
+    transparent 66%
+  );
+  -webkit-mask-image: var(--nft-art);
+  mask-image: var(--nft-art);
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation: nftShine 4.8s ease-in-out infinite;
 }
 
 @keyframes nftFloat {
   0%,
   100% {
-    transform: translateY(-2%) rotate(-1deg);
+    transform: translateY(-3%) rotate(-2deg) scale(1);
   }
   50% {
-    transform: translateY(2%) rotate(1deg);
+    transform: translateY(3%) rotate(2deg) scale(1.035);
+  }
+}
+
+@keyframes nftHalo {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes nftShine {
+  0%,
+  58% {
+    opacity: 0;
+    transform: translateX(-120%);
+  }
+  66% {
+    opacity: 0.9;
+  }
+  88% {
+    opacity: 0.35;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(120%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gift-nft::before,
+  .gift-nft-art,
+  .gift-nft-shine {
+    animation: none;
+  }
+  .gift-nft-shine {
+    display: none;
   }
 }
 
