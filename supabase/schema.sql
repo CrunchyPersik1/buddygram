@@ -261,21 +261,28 @@ create table if not exists public.gift_catalog (
   rarity  text not null default 'common'
 );
 
+-- ровно те 11 подарков, что есть в Telegram (getAvailableGifts), те же цены
 insert into public.gift_catalog (gift_id, name, price, rarity) values
-  ('heart',   'Сердце',      100,  'common'),
-  ('rose',    'Роза',        150,  'common'),
-  ('cake',    'Тортик',      200,  'common'),
-  ('flower',  'Букет',       250,  'common'),
-  ('star',    'Звезда',      400,  'rare'),
-  ('bear',    'Мишка Бадди', 500,  'rare'),
-  ('rocket',  'Ракета',      700,  'rare'),
-  ('cup',     'Кубок',      1200,  'epic'),
-  ('diamond', 'Алмаз',      1500,  'epic'),
-  ('crown',   'Корона',     2000,  'epic'),
-  ('planet',  'Планета',    5000,  'legendary'),
-  ('buddy',   'Бадди',     10000,  'legendary')
+  ('heart',     'Сердце',       15, 'common'),
+  ('bear',      'Мишка',        15, 'common'),
+  ('gift',      'Подарок',      25, 'common'),
+  ('rose',      'Роза',         25, 'common'),
+  ('cake',      'Тортик',       50, 'rare'),
+  ('bouquet',   'Букет',        50, 'rare'),
+  ('rocket',    'Ракета',       50, 'rare'),
+  ('champagne', 'Шампанское',   50, 'rare'),
+  ('cup',       'Кубок',       100, 'epic'),
+  ('ring',      'Кольцо',      100, 'epic'),
+  ('gem',       'Алмаз',       100, 'epic')
 on conflict (gift_id) do update
   set name = excluded.name, price = excluded.price, rarity = excluded.rarity;
+
+-- убираем подарки, которых больше нет в наборе
+delete from public.gift_catalog
+ where gift_id not in (
+   'heart', 'bear', 'gift', 'rose', 'cake', 'bouquet',
+   'rocket', 'champagne', 'cup', 'ring', 'gem'
+ );
 
 alter table public.gift_catalog enable row level security;
 

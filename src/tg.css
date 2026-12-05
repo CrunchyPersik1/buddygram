@@ -1221,6 +1221,11 @@ html[data-theme='fog'] .tg-save {
   overflow: visible;
   flex: none;
 }
+.gift3d {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
 .gift-art.animated .ga-pulse {
   animation: gaPulse 1.9s ease-in-out infinite;
   transform-box: fill-box;
@@ -1433,8 +1438,8 @@ html[data-theme='fog'] .tg-save {
 }
 .gift-stage-art {
   position: relative;
-  width: 148px;
-  height: 148px;
+  width: 160px;
+  height: 160px;
   display: grid;
   place-items: center;
   flex: none;

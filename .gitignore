@@ -8,5 +8,12 @@ dist-ssr
 
 shots/
 .tmp-*
+.tmp/
+.chrome-*/
+
+# локальные отладочные страницы и скрипты
+gifts.html
+src/gifts-preview.tsx
+scripts/
 
 .workbuddy-ai/

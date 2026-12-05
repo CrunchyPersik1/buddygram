@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { sendGift } from '../lib/api';
 import { GIFTS, RARITY_GRADIENT, RARITY_LABEL, fmtBuddy, giftById } from '../lib/gifts';
 import type { Message, Profile } from '../lib/types';
-import GiftArt from './GiftArt';
+import Gift3D from './Gift3D';
 import { IconClose, IconCoin, IconGift, IconSend } from './Icons';
 
 type Props = {
@@ -60,7 +60,7 @@ export default function GiftPicker({ peer, balance, onClose, onSent, onToast }: 
         <div className="gift-stage" style={{ ['--rar' as string]: RARITY_GRADIENT[gift.rarity] }}>
           <div className="gift-stage-glow" />
           <div className="gift-stage-art">
-            <GiftArt id={gift.id} size={148} />
+            <Gift3D id={gift.id} size={156} />
           </div>
           <div className="gift-stage-meta">
             <b>{gift.name}</b>
@@ -78,7 +78,7 @@ export default function GiftPicker({ peer, balance, onClose, onSent, onToast }: 
               onClick={() => setSelected(g.id)}
               style={{ ['--rar' as string]: RARITY_GRADIENT[g.rarity] }}
             >
-              <GiftArt id={g.id} size={44} animated={false} />
+              <Gift3D id={g.id} size={46} />
               <span>{fmtBuddy(g.price)}</span>
             </button>
           ))}
@@ -120,7 +120,7 @@ export default function GiftPicker({ peer, balance, onClose, onSent, onToast }: 
           <div className="gift-burst" aria-hidden>
             <div className="gift-burst-glow" />
             <div className="gift-burst-art">
-              <GiftArt id={burst} size={180} />
+              <Gift3D id={burst} size={184} />
             </div>
             {Array.from({ length: 22 }).map((_, i) => (
               <span

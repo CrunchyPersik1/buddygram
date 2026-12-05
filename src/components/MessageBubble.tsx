@@ -1,6 +1,6 @@
 import Avatar from './Avatar';
 import CircleMessage from './CircleMessage';
-import GiftArt from './GiftArt';
+import Gift3D from './Gift3D';
 import VoicePlayer from './VoicePlayer';
 import { RARITY_GRADIENT, RARITY_LABEL, giftById } from '../lib/gifts';
 import type { Message, Profile } from '../lib/types';
@@ -50,7 +50,7 @@ export default function MessageBubble({ message, mine, author, showAvatar, isLas
           {isGift ? (
             <div className="gift-card">
               <div className="gift-card-art">
-                <GiftArt id={message.gift_id ?? 'heart'} size={96} />
+                <Gift3D id={message.gift_id ?? 'heart'} size={92} />
               </div>
               <div className="gift-card-info">
                 <span className="gift-card-label">Подарок</span>

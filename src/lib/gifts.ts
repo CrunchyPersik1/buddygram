@@ -8,20 +8,23 @@ export type GiftDef = {
   hint: string;
 };
 
-/** Каталог совпадает с public.gift_catalog — цену всё равно проверяет сервер */
+/**
+ * Ровно те 11 подарков, что продаются в Telegram (getAvailableGifts),
+ * с теми же ценами: 15 / 25 / 50 / 100. Валюта у нас своя — buddy.
+ * Порядок и цены совпадают с public.gift_catalog — цену всё равно проверяет сервер.
+ */
 export const GIFTS: GiftDef[] = [
-  { id: 'heart', name: 'Сердце', price: 100, rarity: 'common', hint: 'Просто и искренне' },
-  { id: 'rose', name: 'Роза', price: 150, rarity: 'common', hint: 'Классика жанра' },
-  { id: 'cake', name: 'Тортик', price: 200, rarity: 'common', hint: 'С днём рождения!' },
-  { id: 'flower', name: 'Букет', price: 250, rarity: 'common', hint: 'Целый букет' },
-  { id: 'star', name: 'Звезда', price: 400, rarity: 'rare', hint: 'Ты звезда' },
-  { id: 'bear', name: 'Мишка Бадди', price: 500, rarity: 'rare', hint: 'Талисман мессенджера' },
-  { id: 'rocket', name: 'Ракета', price: 700, rarity: 'rare', hint: 'Полетели' },
-  { id: 'cup', name: 'Кубок', price: 1200, rarity: 'epic', hint: 'За первое место' },
-  { id: 'diamond', name: 'Алмаз', price: 1500, rarity: 'epic', hint: 'Твёрдо и дорого' },
-  { id: 'crown', name: 'Корона', price: 2000, rarity: 'epic', hint: 'Для королей' },
-  { id: 'planet', name: 'Планета', price: 5000, rarity: 'legendary', hint: 'Целый мир в подарок' },
-  { id: 'buddy', name: 'Бадди', price: 10000, rarity: 'legendary', hint: 'Легендарный 3D-подарок' },
+  { id: 'heart', name: 'Сердце', price: 15, rarity: 'common', hint: 'Просто и искренне' },
+  { id: 'bear', name: 'Мишка', price: 15, rarity: 'common', hint: 'Плюшевый талисман' },
+  { id: 'gift', name: 'Подарок', price: 25, rarity: 'common', hint: 'Коробка с сюрпризом' },
+  { id: 'rose', name: 'Роза', price: 25, rarity: 'common', hint: 'Классика жанра' },
+  { id: 'cake', name: 'Тортик', price: 50, rarity: 'rare', hint: 'С днём рождения!' },
+  { id: 'bouquet', name: 'Букет', price: 50, rarity: 'rare', hint: 'Целый букет цветов' },
+  { id: 'rocket', name: 'Ракета', price: 50, rarity: 'rare', hint: 'Полетели' },
+  { id: 'champagne', name: 'Шампанское', price: 50, rarity: 'rare', hint: 'За праздник' },
+  { id: 'cup', name: 'Кубок', price: 100, rarity: 'epic', hint: 'За первое место' },
+  { id: 'ring', name: 'Кольцо', price: 100, rarity: 'epic', hint: 'С камнем' },
+  { id: 'gem', name: 'Алмаз', price: 100, rarity: 'epic', hint: 'Твёрдо и дорого' },
 ];
 
 export const RARITY_LABEL: Record<Rarity, string> = {

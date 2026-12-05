@@ -17,7 +17,7 @@ import { THEMES, applyTheme } from '../lib/theme';
 import type { Message, Profile, ProfilePatch } from '../lib/types';
 import { shrinkImage } from '../lib/utils';
 import Avatar from './Avatar';
-import GiftArt from './GiftArt';
+import Gift3D from './Gift3D';
 import ProfileBanner, { BannerSwatch } from './ProfileBanner';
 import {
   IconAt,
@@ -556,7 +556,7 @@ export default function Settings({ profile, onClose, onProfileChange, onToast }:
                     </div>
                   ) : gifts.length === 0 ? (
                     <div className="tg-empty-gifts">
-                      <GiftArt id="bear" size={64} />
+                      <Gift3D id="bear" size={72} />
                       <b>Пока ни одного подарка</b>
                       <span>Попроси друга зайти в чат и нажать 🎁</span>
                     </div>
@@ -567,7 +567,7 @@ export default function Settings({ profile, onClose, onProfileChange, onToast }:
                         const from = senders[g.sender_id];
                         return (
                           <div className="tg-gift-cell" key={g.id} title={def?.name}>
-                            <GiftArt id={g.gift_id ?? 'heart'} size={54} />
+                            <Gift3D id={g.gift_id ?? 'heart'} size={54} />
                             <b>{def?.name ?? 'Подарок'}</b>
                             <span>{from ? `@${from.username}` : '—'}</span>
                           </div>
@@ -585,7 +585,7 @@ export default function Settings({ profile, onClose, onProfileChange, onToast }:
                   <div className="tg-catalog-grid">
                     {GIFTS.map((g) => (
                       <div className="tg-catalog-cell" key={g.id} style={{ ['--rar' as string]: RARITY_GRADIENT[g.rarity] }}>
-                        <GiftArt id={g.id} size={50} />
+                        <Gift3D id={g.id} size={56} />
                         <b>{g.name}</b>
                         <span className="tg-catalog-price">
                           <IconCoin size={12} /> {fmtBuddy(g.price)}
