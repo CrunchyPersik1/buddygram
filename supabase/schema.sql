@@ -259,30 +259,48 @@ create table if not exists public.gift_catalog (
   gift_id text primary key,
   name    text not null,
   price   integer not null check (price >= 0),
-  rarity  text not null default 'common'
+  rarity  text not null default 'common',
+  kind    text not null default 'regular'
 );
 
+-- kind появился вместе с NFT: 'regular' — обычные, 'nft' — коллекционные
+alter table public.gift_catalog
+  add column if not exists kind text not null default 'regular';
+
 -- ровно те 11 подарков, что есть в Telegram (getAvailableGifts), те же цены
-insert into public.gift_catalog (gift_id, name, price, rarity) values
-  ('heart',     'Сердце',       15, 'common'),
-  ('bear',      'Мишка',        15, 'common'),
-  ('gift',      'Подарок',      25, 'common'),
-  ('rose',      'Роза',         25, 'common'),
-  ('cake',      'Тортик',       50, 'rare'),
-  ('bouquet',   'Букет',        50, 'rare'),
-  ('rocket',    'Ракета',       50, 'rare'),
-  ('champagne', 'Шампанское',   50, 'rare'),
-  ('cup',       'Кубок',       100, 'epic'),
-  ('ring',      'Кольцо',      100, 'epic'),
-  ('gem',       'Алмаз',       100, 'epic')
+insert into public.gift_catalog (gift_id, name, price, rarity, kind) values
+  ('heart',     'Сердце',       15, 'common', 'regular'),
+  ('bear',      'Мишка',        15, 'common', 'regular'),
+  ('gift',      'Подарок',      25, 'common', 'regular'),
+  ('rose',      'Роза',         25, 'common', 'regular'),
+  ('cake',      'Тортик',       50, 'rare',   'regular'),
+  ('bouquet',   'Букет',        50, 'rare',   'regular'),
+  ('rocket',    'Ракета',       50, 'rare',   'regular'),
+  ('champagne', 'Шампанское',   50, 'rare',   'regular'),
+  ('cup',       'Кубок',       100, 'epic',   'regular'),
+  ('ring',      'Кольцо',      100, 'epic',   'regular'),
+  ('gem',       'Алмаз',       100, 'epic',   'regular')
 on conflict (gift_id) do update
-  set name = excluded.name, price = excluded.price, rarity = excluded.rarity;
+  set name = excluded.name, price = excluded.price,
+      rarity = excluded.rarity, kind = excluded.kind;
+
+-- первые 5 коллекционных (NFT) подарков — базовые модели, как в Telegram
+insert into public.gift_catalog (gift_id, name, price, rarity, kind) values
+  ('jelly-bunny',  'Jelly Bunny',  500, 'legendary', 'nft'),
+  ('berry-box',    'Berry Box',    700, 'legendary', 'nft'),
+  ('jingle-bells', 'Jingle Bells', 900, 'legendary', 'nft'),
+  ('santa-hat',    'Santa Hat',   1100, 'legendary', 'nft'),
+  ('scared-cat',   'Scared Cat',  1500, 'legendary', 'nft')
+on conflict (gift_id) do update
+  set name = excluded.name, price = excluded.price,
+      rarity = excluded.rarity, kind = excluded.kind;
 
 -- убираем подарки, которых больше нет в наборе
 delete from public.gift_catalog
  where gift_id not in (
    'heart', 'bear', 'gift', 'rose', 'cake', 'bouquet',
-   'rocket', 'champagne', 'cup', 'ring', 'gem'
+   'rocket', 'champagne', 'cup', 'ring', 'gem',
+   'jelly-bunny', 'berry-box', 'jingle-bells', 'santa-hat', 'scared-cat'
  );
 
 alter table public.gift_catalog enable row level security;

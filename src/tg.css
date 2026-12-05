@@ -3088,3 +3088,103 @@ html[data-theme='fog'] .gift-send {
   margin-left: auto;
   opacity: 0.6;
 }
+
+/* коллекционные подарки (NFT): официальный арт Telegram + парение */
+.gift-nft {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  line-height: 0;
+}
+
+.gift-nft::before {
+  content: '';
+  position: absolute;
+  inset: 6%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 196, 92, 0.34), rgba(255, 140, 60, 0) 68%);
+  filter: blur(10px);
+  pointer-events: none;
+}
+
+.gift-nft img {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.38));
+  animation: nftFloat 4.6s ease-in-out infinite;
+}
+
+@keyframes nftFloat {
+  0%,
+  100% {
+    transform: translateY(-2%) rotate(-1deg);
+  }
+  50% {
+    transform: translateY(2%) rotate(1deg);
+  }
+}
+
+/* переключатель обычные / NFT в пикере */
+.gift-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 0 16px 10px;
+}
+
+.gift-tabs button {
+  flex: 1;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.gift-tabs button.active {
+  background: var(--accent);
+  border-color: transparent;
+  color: #fff;
+}
+
+.gift-nft-badge {
+  display: inline-block;
+  margin-left: 7px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ffb03a, #ff5c7a 60%, #a855f7);
+  color: #fff;
+  font-style: normal;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  vertical-align: middle;
+}
+
+/* NFT в каталоге настроек */
+.tg-catalog-cell.nft {
+  background:
+    radial-gradient(circle at 50% 12%, rgba(255, 179, 71, 0.14), transparent 62%),
+    var(--bg-soft);
+  border-color: rgba(255, 179, 71, 0.28);
+}
+
+.tg-catalog-cell.nft b {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.tg-catalog-cell.nft .gift-nft-badge {
+  margin-left: 0;
+}

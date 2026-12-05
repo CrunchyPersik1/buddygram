@@ -13,7 +13,7 @@ import {
 import { clearConfig, isEnvConfig } from '../lib/config';
 import { resetSupabase } from '../lib/supabase';
 import { BANNERS, FRAMES, bannerClass, frameClass } from '../lib/looks';
-import { GIFTS, RARITY_GRADIENT, RARITY_LABEL, fmtBuddy, giftById } from '../lib/gifts';
+import { GIFTS, NFT_GIFTS, RARITY_GRADIENT, RARITY_LABEL, fmtBuddy, giftById } from '../lib/gifts';
 import { THEMES, applyTheme } from '../lib/theme';
 import type { Message, Profile, ProfilePatch } from '../lib/types';
 import { shrinkImage } from '../lib/utils';
@@ -620,6 +620,34 @@ export default function Settings({ profile, onClose, onProfileChange, onToast }:
                       </div>
                     ))}
                   </div>
+                </div>
+
+                <div className="tg-card">
+                  <div className="tg-card-title">
+                    <IconSparkle size={17} />
+                    <span>Коллекционные</span>
+                    <i>{NFT_GIFTS.length}</i>
+                  </div>
+                  <div className="tg-catalog-grid">
+                    {NFT_GIFTS.map((g) => (
+                      <div
+                        className="tg-catalog-cell nft"
+                        key={g.id}
+                        style={{ ['--rar' as string]: RARITY_GRADIENT[g.rarity] }}
+                      >
+                        <GiftView id={g.id} size={56} />
+                        <b>
+                          {g.name}
+                          <em className="gift-nft-badge">NFT</em>
+                        </b>
+                        <span className="tg-catalog-price">
+                          <IconCoin size={12} /> {fmtBuddy(g.price)}
+                        </span>
+                        <i>{RARITY_LABEL[g.rarity]}</i>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="tg-hint">Базовые модели — улучшения появятся позже.</p>
                 </div>
               </>
             ) : null}

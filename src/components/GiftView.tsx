@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import lottie, { type AnimationItem } from 'lottie-web/build/player/esm/lottie_light.min.js';
+import { isNftGift } from '../lib/gifts';
 import GiftArt from './GiftArt';
 
 type Props = {
@@ -47,8 +48,15 @@ export default function GiftView({ id, size = 72, loop = true, className }: Prop
   const host = useRef<HTMLDivElement>(null);
   // 0 — как задумано, 1 — откат на статичный WebP, 2 — откат на эмодзи
   const [degraded, setDegraded] = useState(0);
-  const wantAnimation = size >= ANIMATED_FROM;
-  const mode = !wantAnimation || degraded >= 1 ? (degraded >= 2 ? 'emoji' : 'webp') : 'lottie';
+  const nft = isNftGift(id);
+  const wantAnimation = !nft && size >= ANIMATED_FROM;
+  const mode = nft
+    ? 'nft'
+    : !wantAnimation || degraded >= 1
+      ? degraded >= 2
+        ? 'emoji'
+        : 'webp'
+      : 'lottie';
 
   useEffect(() => {
     if (mode !== 'lottie') return;
@@ -75,6 +83,25 @@ export default function GiftView({ id, size = 72, loop = true, className }: Prop
       anim?.destroy();
     };
   }, [id, loop, mode]);
+
+  if (mode === 'nft') {
+    return (
+      <span
+        className={`gift-nft${className ? ' ' + className : ''}`}
+        style={{ width: size, height: size }}
+      >
+        <img
+          src={`${import.meta.env.BASE_URL}gifts/nft/${id}.webp`}
+          width={size}
+          height={size}
+          alt=""
+          draggable={false}
+          loading="lazy"
+          onError={() => setDegraded(2)}
+        />
+      </span>
+    );
+  }
 
   if (mode === 'emoji') {
     return <GiftArt id={id} size={size} animated={loop} className={className} />;

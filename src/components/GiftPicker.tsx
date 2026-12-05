@@ -1,6 +1,14 @@
 import { useMemo, useState } from 'react';
 import { sendGift } from '../lib/api';
-import { GIFTS, RARITY_GRADIENT, RARITY_LABEL, fmtBuddy, giftById } from '../lib/gifts';
+import {
+  GIFTS,
+  NFT_GIFTS,
+  RARITY_GRADIENT,
+  RARITY_LABEL,
+  fmtBuddy,
+  giftById,
+  type GiftKind,
+} from '../lib/gifts';
 import type { Message, Profile } from '../lib/types';
 import GiftView from './GiftView';
 import { IconClose, IconCoin, IconGift, IconSend } from './Icons';
@@ -14,14 +22,21 @@ type Props = {
 };
 
 export default function GiftPicker({ peer, balance, onClose, onSent, onToast }: Props) {
+  const [tab, setTab] = useState<GiftKind>('regular');
   const [selected, setSelected] = useState<string>('heart');
   const [note, setNote] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [burst, setBurst] = useState<string | null>(null);
 
-  const gift = useMemo(() => giftById(selected) ?? GIFTS[0], [selected]);
+  const list = tab === 'nft' ? NFT_GIFTS : GIFTS;
+  const gift = useMemo(() => giftById(selected) ?? list[0], [selected, list]);
   const affordable = balance >= gift.price;
+
+  function pickTab(next: GiftKind) {
+    setTab(next);
+    setSelected((next === 'nft' ? NFT_GIFTS : GIFTS)[0].id);
+  }
 
   async function submit() {
     if (!affordable || sending) return;
@@ -57,20 +72,36 @@ export default function GiftPicker({ peer, balance, onClose, onSent, onToast }: 
           </button>
         </header>
 
+        <div className="gift-tabs">
+          <button
+            type="button"
+            className={tab === 'regular' ? 'active' : ''}
+            onClick={() => pickTab('regular')}
+          >
+            Обычные
+          </button>
+          <button type="button" className={tab === 'nft' ? 'active' : ''} onClick={() => pickTab('nft')}>
+            NFT
+          </button>
+        </div>
+
         <div className="gift-stage" style={{ ['--rar' as string]: RARITY_GRADIENT[gift.rarity] }}>
           <div className="gift-stage-glow" />
           <div className="gift-stage-art">
             <GiftView id={gift.id} size={156} />
           </div>
           <div className="gift-stage-meta">
-            <b>{gift.name}</b>
+            <b>
+              {gift.name}
+              {gift.kind === 'nft' ? <em className="gift-nft-badge">NFT</em> : null}
+            </b>
             <span>{gift.hint}</span>
             <i>{RARITY_LABEL[gift.rarity]}</i>
           </div>
         </div>
 
         <div className="gift-strip">
-          {GIFTS.map((g) => (
+          {list.map((g) => (
             <button
               key={g.id}
               type="button"
