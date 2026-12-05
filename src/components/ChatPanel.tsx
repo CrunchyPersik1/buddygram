@@ -22,6 +22,7 @@ type Props = {
   onTyping: () => void;
   onOpenProfile: () => void;
   onOpenGift: () => void;
+  onGiftSold: (price: number) => void;
 };
 
 export default function ChatPanel({
@@ -39,6 +40,7 @@ export default function ChatPanel({
   onTyping,
   onOpenProfile,
   onOpenGift,
+  onGiftSold,
 }: Props) {
   const [draft, setDraft] = useState('');
   const [record, setRecord] = useState<'voice' | 'circle' | null>(null);
@@ -156,6 +158,7 @@ export default function ChatPanel({
                     myName={myName}
                     showAvatar={showAvatar}
                     isLast={isLast}
+                    onGiftSold={onGiftSold}
                   />
                 </Fragment>
               );

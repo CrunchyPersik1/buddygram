@@ -27,6 +27,7 @@ export type Message = {
   audio_path: string | null;
   video_path: string | null;
   gift_id: string | null;
+  gift_sold_at: string | null;
   duration_ms: number | null;
   created_at: string;
   read_at: string | null;

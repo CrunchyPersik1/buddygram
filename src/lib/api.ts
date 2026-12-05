@@ -217,12 +217,25 @@ export async function claimBonus(): Promise<number> {
   return data as number;
 }
 
+/** Продать полученный подарок обратно в buddy. Возвращает зачисленную сумму. */
+export async function sellGift(messageId: string): Promise<number> {
+  const { data, error } = await supabase().rpc('sell_gift', { p_message: messageId });
+  if (error) {
+    if (/Продать может|Подарок уже продан|Подарок не найден|не подарок|Нужно войти|каталоге/i.test(error.message)) {
+      throw new Error(error.message);
+    }
+    throw new Error(rlsHint(error.message));
+  }
+  return data as number;
+}
+
 export async function fetchGifts(userId: string): Promise<Message[]> {
   const { data, error } = await supabase()
     .from('messages')
     .select('*')
     .eq('recipient_id', userId)
     .eq('kind', 'gift')
+    .is('gift_sold_at', null)
     .order('created_at', { ascending: false })
     .limit(60);
   if (error) throw error;

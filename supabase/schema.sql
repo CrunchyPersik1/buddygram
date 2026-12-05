@@ -76,7 +76,8 @@ create table if not exists public.messages (
 -- кружочки (видеосообщения) и подарки
 alter table public.messages
   add column if not exists video_path text,
-  add column if not exists gift_id text;
+  add column if not exists gift_id text,
+  add column if not exists gift_sold_at timestamptz;
 
 alter table public.messages drop constraint if exists messages_kind_check;
 alter table public.messages
@@ -355,6 +356,52 @@ begin
 end $$;
 
 grant execute on function public.claim_bonus() to authenticated;
+
+-- Продажа подарка: только получатель, только один раз.
+-- Возвращает цену подарка, которая упала на баланс.
+create or replace function public.sell_gift(p_message uuid)
+returns integer
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid   uuid := auth.uid();
+  v_row   public.messages;
+  v_price integer;
+begin
+  if v_uid is null then
+    raise exception 'Нужно войти в аккаунт';
+  end if;
+
+  select * into v_row from public.messages where id = p_message for update;
+  if not found then
+    raise exception 'Подарок не найден';
+  end if;
+  if v_row.kind <> 'gift' then
+    raise exception 'Это не подарок';
+  end if;
+  if v_row.recipient_id <> v_uid then
+    raise exception 'Продать может только получатель подарка';
+  end if;
+  if v_row.gift_sold_at is not null then
+    raise exception 'Подарок уже продан';
+  end if;
+
+  select price into v_price from public.gift_catalog where gift_id = v_row.gift_id;
+  if v_price is null then
+    raise exception 'Такого подарка нет в каталоге';
+  end if;
+
+  update public.messages set gift_sold_at = now() where id = p_message;
+  update public.profiles
+     set buddy_balance = buddy_balance + v_price
+   where id = v_uid;
+
+  return v_price;
+end $$;
+
+grant execute on function public.sell_gift(uuid) to authenticated;
 
 -- ------------------------------------------------------------
 -- 10. Хранилище: media (аватары и баннеры) + circle (кружочки)

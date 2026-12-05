@@ -463,6 +463,9 @@ export default function Messenger({ session, profile }: Props) {
             onTyping={notifyTyping}
             onOpenProfile={() => setCardPeer(activePeer)}
             onOpenGift={() => setGiftOpen(true)}
+            onGiftSold={(price) =>
+              setMeProfile((p) => ({ ...p, buddy_balance: p.buddy_balance + price }))
+            }
           />
         ) : (
           <div className="chat-empty">

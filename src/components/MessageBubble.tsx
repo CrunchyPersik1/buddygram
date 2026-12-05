@@ -13,9 +13,18 @@ type Props = {
   myName: string;
   showAvatar: boolean;
   isLast: boolean;
+  onGiftSold?: (price: number) => void;
 };
 
-export default function MessageBubble({ message, mine, author, myName, showAvatar, isLast }: Props) {
+export default function MessageBubble({
+  message,
+  mine,
+  author,
+  myName,
+  showAvatar,
+  isLast,
+  onGiftSold,
+}: Props) {
   const isCircle = message.kind === 'circle' && !!message.video_path;
   const peerName = author?.display_name || author?.username || 'Пользователь';
 
@@ -27,6 +36,7 @@ export default function MessageBubble({ message, mine, author, myName, showAvata
         mine={mine}
         senderName={mine ? myName : peerName}
         recipientName={mine ? peerName : myName}
+        onSold={onGiftSold}
       />
     );
   }
