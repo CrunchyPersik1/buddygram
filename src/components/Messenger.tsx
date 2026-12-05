@@ -450,6 +450,7 @@ export default function Messenger({ session, profile }: Props) {
         ) : activePeer ? (
           <ChatPanel
             me={me}
+            myName={meProfile.display_name || meProfile.username}
             peerId={activePeer}
             peer={profiles[activePeer]}
             messages={thread}

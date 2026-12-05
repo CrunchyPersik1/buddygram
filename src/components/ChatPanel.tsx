@@ -9,6 +9,7 @@ import { IconBack, IconCircleVideo, IconGift, IconMic, IconSend } from './Icons'
 
 type Props = {
   me: string;
+  myName: string;
   peerId: string;
   peer?: Profile | null;
   messages: Message[];
@@ -25,6 +26,7 @@ type Props = {
 
 export default function ChatPanel({
   me,
+  myName,
   peerId,
   peer,
   messages,
@@ -151,6 +153,7 @@ export default function ChatPanel({
                     message={m}
                     mine={mine}
                     author={peer}
+                    myName={myName}
                     showAvatar={showAvatar}
                     isLast={isLast}
                   />
