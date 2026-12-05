@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RealtimeChannel, Session } from '@supabase/supabase-js';
 import {
   fetchMyMessages,
@@ -16,10 +16,12 @@ import type { Message, Profile } from '../lib/types';
 import { fmtListTime, previewOf, sanitizeSearch } from '../lib/utils';
 import Avatar from './Avatar';
 import ChatPanel from './ChatPanel';
-import GiftPicker from './GiftPicker';
-import ProfileCard from './ProfileCard';
-import Settings from './Settings';
 import { IconClose, IconSearch, IconSettings, IconUsers } from './Icons';
+
+// тяжёлые экраны грузим по требованию: в первом бандле их быть не должно
+const Settings = lazy(() => import('./Settings'));
+const ProfileCard = lazy(() => import('./ProfileCard'));
+const GiftPicker = lazy(() => import('./GiftPicker'));
 
 type Props = { session: Session; profile: Profile };
 
@@ -487,38 +489,44 @@ export default function Messenger({ session, profile }: Props) {
       </main>
 
       {settingsOpen ? (
-        <Settings
-          profile={meProfile}
-          onClose={() => setSettingsOpen(false)}
-          onToast={showToast}
-          onProfileChange={(p) => {
-            setMeProfile(p);
-            setProfiles((prev) => ({ ...prev, [p.id]: p }));
-          }}
-        />
+        <Suspense fallback={null}>
+          <Settings
+            profile={meProfile}
+            onClose={() => setSettingsOpen(false)}
+            onToast={showToast}
+            onProfileChange={(p) => {
+              setMeProfile(p);
+              setProfiles((prev) => ({ ...prev, [p.id]: p }));
+            }}
+          />
+        </Suspense>
       ) : null}
 
       {cardPeer && profiles[cardPeer] ? (
-        <ProfileCard
-          profile={profiles[cardPeer]}
-          online={online.has(cardPeer)}
-          onClose={() => setCardPeer(null)}
-          onMessage={() => setCardPeer(null)}
-          onGift={() => {
-            setCardPeer(null);
-            setGiftOpen(true);
-          }}
-        />
+        <Suspense fallback={null}>
+          <ProfileCard
+            profile={profiles[cardPeer]}
+            online={online.has(cardPeer)}
+            onClose={() => setCardPeer(null)}
+            onMessage={() => setCardPeer(null)}
+            onGift={() => {
+              setCardPeer(null);
+              setGiftOpen(true);
+            }}
+          />
+        </Suspense>
       ) : null}
 
       {giftOpen && activePeer && profiles[activePeer] ? (
-        <GiftPicker
-          peer={profiles[activePeer]}
-          balance={meProfile.buddy_balance}
-          onClose={() => setGiftOpen(false)}
-          onSent={handleGiftSent}
-          onToast={showToast}
-        />
+        <Suspense fallback={null}>
+          <GiftPicker
+            peer={profiles[activePeer]}
+            balance={meProfile.buddy_balance}
+            onClose={() => setGiftOpen(false)}
+            onSent={handleGiftSent}
+            onToast={showToast}
+          />
+        </Suspense>
       ) : null}
 
       {toast ? <div className="toast">{toast}</div> : null}

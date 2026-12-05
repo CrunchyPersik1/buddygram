@@ -3090,12 +3090,36 @@ html[data-theme='fog'] .gift-send {
 }
 
 /* коллекционные подарки (NFT): официальный арт Telegram + парение */
+.gift-still {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  line-height: 0;
+}
+
 .gift-nft {
   position: relative;
   display: inline-grid;
   place-items: center;
   flex: none;
   line-height: 0;
+}
+
+/* NFT-анимация: тот же золотой ореол, но под Lottie-слоем */
+.gift-lottie-nft {
+  position: relative;
+  isolation: isolate;
+}
+
+.gift-lottie-nft::before {
+  content: '';
+  position: absolute;
+  inset: 8%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 196, 92, 0.3), rgba(255, 140, 60, 0) 68%);
+  filter: blur(12px);
+  pointer-events: none;
 }
 
 .gift-nft::before {
@@ -3187,4 +3211,37 @@ html[data-theme='fog'] .gift-send {
 
 .tg-catalog-cell.nft .gift-nft-badge {
   margin-left: 0;
+}
+
+/* Lottie поверх статичного кадра: пока анимация грузится, виден WebP */
+.gift-anim {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  line-height: 0;
+}
+
+.gift-anim > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.gift-anim-still {
+  object-fit: contain;
+  transition: opacity 0.28s ease;
+}
+
+.gift-anim .gift-lottie {
+  transition: opacity 0.28s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gift-anim .gift-lottie {
+    display: none;
+  }
+  .gift-anim-still {
+    opacity: 1 !important;
+  }
 }

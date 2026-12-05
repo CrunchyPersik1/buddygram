@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { fetchGifts } from '../lib/api';
 import { RARITY_GRADIENT, RARITY_LABEL, giftById } from '../lib/gifts';
 import type { Message, Profile } from '../lib/types';
 import Avatar from './Avatar';
-import GiftDetail from './GiftDetail';
 import GiftView from './GiftView';
 import ProfileBanner from './ProfileBanner';
 import { IconAt, IconBack, IconChevronRight, IconGift, IconSend, IconUser } from './Icons';
+
+const GiftDetail = lazy(() => import('./GiftDetail'));
 
 type Props = {
   profile: Profile;
@@ -190,11 +191,13 @@ export default function ProfileCard({ profile, online, onClose, onMessage, onGif
         )}
 
         {activeGift ? (
-          <GiftDetail
-            message={activeGift}
-            to={profile.display_name}
-            onClose={() => setActiveGift(null)}
-          />
+          <Suspense fallback={null}>
+            <GiftDetail
+              message={activeGift}
+              to={profile.display_name}
+              onClose={() => setActiveGift(null)}
+            />
+          </Suspense>
         ) : null}
       </div>
     </div>

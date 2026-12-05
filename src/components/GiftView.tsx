@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import lottie, { type AnimationItem } from 'lottie-web/build/player/esm/lottie_light.min.js';
+import type { AnimationItem } from 'lottie-web/build/player/esm/lottie_light.min.js';
 import { isNftGift } from '../lib/gifts';
 import GiftArt from './GiftArt';
 
@@ -11,12 +11,25 @@ type Props = {
 };
 
 /**
- * Подарки — оригинальные анимации Telegram (.tgs → Lottie JSON),
- * те же файлы, что присылает getAvailableGifts.
- * Крупные размеры проигрывают анимацию, мелкие берут WebP-превью:
- * 11 одновременно крутящихся Lottie на сетку каталога — лишняя нагрузка.
+ * Подарки — оригинальные анимации Telegram (.tgs → Lottie JSON).
+ * Обычные: public/gifts/lottie, коллекционные (NFT): public/gifts/nft/lottie.
+ * Крупные размеры проигрывают анимацию, мелкие берут WebP-превью —
+ * 11 крутящихся Lottie в сетке каталога дают лишнюю нагрузку.
+ *
+ * lottie-web (~180 КБ) подгружается динамически и только когда анимация
+ * реально нужна: на первом экране его нет в бандле.
  */
 const ANIMATED_FROM = 80;
+
+type LottieModule = typeof import('lottie-web/build/player/esm/lottie_light.min.js');
+let playerPromise: Promise<LottieModule['default']> | null = null;
+
+function loadPlayer(): Promise<LottieModule['default']> {
+  if (!playerPromise) {
+    playerPromise = import('lottie-web/build/player/esm/lottie_light.min.js').then((mod) => mod.default);
+  }
+  return playerPromise;
+}
 
 const dataCache = new Map<string, unknown>();
 const inflight = new Map<string, Promise<unknown>>();
@@ -27,7 +40,8 @@ function loadAnimationData(id: string): Promise<unknown> {
 
   let request = inflight.get(id);
   if (!request) {
-    const url = `${import.meta.env.BASE_URL}gifts/lottie/${id}.json`;
+    const dir = isNftGift(id) ? 'gifts/nft/lottie' : 'gifts/lottie';
+    const url = `${import.meta.env.BASE_URL}${dir}/${id}.json`;
     request = fetch(url)
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
       .then((data) => {
@@ -48,23 +62,21 @@ export default function GiftView({ id, size = 72, loop = true, className }: Prop
   const host = useRef<HTMLDivElement>(null);
   // 0 — как задумано, 1 — откат на статичный WebP, 2 — откат на эмодзи
   const [degraded, setDegraded] = useState(0);
+  // анимация готова — можно убрать статичную подложку
+  const [ready, setReady] = useState(false);
   const nft = isNftGift(id);
-  const wantAnimation = !nft && size >= ANIMATED_FROM;
-  const mode = nft
-    ? 'nft'
-    : !wantAnimation || degraded >= 1
-      ? degraded >= 2
-        ? 'emoji'
-        : 'webp'
-      : 'lottie';
+  const wantAnimation = size >= ANIMATED_FROM;
+  const mode = !wantAnimation || degraded >= 1 ? (degraded >= 2 ? 'emoji' : 'webp') : 'lottie';
+  const stillDir = nft ? 'gifts/nft' : 'gifts/webp';
 
   useEffect(() => {
     if (mode !== 'lottie') return;
     let anim: AnimationItem | null = null;
     let cancelled = false;
+    let reveal = 0;
 
-    loadAnimationData(id)
-      .then((data) => {
+    Promise.all([loadPlayer(), loadAnimationData(id)])
+      .then(([lottie, data]) => {
         if (cancelled || !host.current) return;
         anim = lottie.loadAnimation({
           container: host.current,
@@ -73,6 +85,13 @@ export default function GiftView({ id, size = 72, loop = true, className }: Prop
           autoplay: true,
           animationData: data,
         });
+        anim.addEventListener('DOMLoaded', () => {
+          if (!cancelled) setReady(true);
+        });
+        // страховка: если событие не пришло, всё равно показываем
+        reveal = window.setTimeout(() => {
+          if (!cancelled) setReady(true);
+        }, 500);
       })
       .catch(() => {
         if (!cancelled) setDegraded(1);
@@ -80,28 +99,10 @@ export default function GiftView({ id, size = 72, loop = true, className }: Prop
 
     return () => {
       cancelled = true;
+      window.clearTimeout(reveal);
       anim?.destroy();
     };
   }, [id, loop, mode]);
-
-  if (mode === 'nft') {
-    return (
-      <span
-        className={`gift-nft${className ? ' ' + className : ''}`}
-        style={{ width: size, height: size }}
-      >
-        <img
-          src={`${import.meta.env.BASE_URL}gifts/nft/${id}.webp`}
-          width={size}
-          height={size}
-          alt=""
-          draggable={false}
-          loading="lazy"
-          onError={() => setDegraded(2)}
-        />
-      </span>
-    );
-  }
 
   if (mode === 'emoji') {
     return <GiftArt id={id} size={size} animated={loop} className={className} />;
@@ -109,24 +110,45 @@ export default function GiftView({ id, size = 72, loop = true, className }: Prop
 
   if (mode === 'webp') {
     return (
-      <img
-        className={`gift-img${className ? ' ' + className : ''}`}
-        src={`${import.meta.env.BASE_URL}gifts/webp/${id}.webp`}
-        width={size}
-        height={size}
-        alt=""
-        draggable={false}
-        onError={() => setDegraded(2)}
-      />
+      <span className={`gift-still${nft ? ' gift-nft' : ''}${className ? ' ' + className : ''}`} style={{ width: size, height: size }}>
+        <img
+          className="gift-img"
+          src={`${import.meta.env.BASE_URL}${stillDir}/${id}.webp`}
+          width={size}
+          height={size}
+          alt=""
+          draggable={false}
+          decoding="async"
+          onError={() => setDegraded(2)}
+        />
+      </span>
     );
   }
 
   return (
-    <div
-      ref={host}
-      className={`gift-lottie${className ? ' ' + className : ''}`}
+    <span
+      className={`gift-anim${className ? ' ' + className : ''}`}
       style={{ width: size, height: size }}
-      aria-hidden
-    />
+    >
+      <img
+        className="gift-anim-still"
+        src={`${import.meta.env.BASE_URL}${stillDir}/${id}.webp`}
+        width={size}
+        height={size}
+        alt=""
+        draggable={false}
+        decoding="async"
+        style={{ opacity: ready ? 0 : 1 }}
+        onError={(e) => {
+          e.currentTarget.style.display = 'none';
+        }}
+      />
+      <div
+        ref={host}
+        className={`gift-lottie${nft ? ' gift-lottie-nft' : ''}`}
+        style={{ opacity: ready ? 1 : 0 }}
+        aria-hidden
+      />
+    </span>
   );
 }

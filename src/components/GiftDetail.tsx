@@ -76,7 +76,10 @@ export default function GiftDetail({
             <GiftView id={message.gift_id ?? 'heart'} size={190} />
           </div>
 
-          <h2 className="gift-detail-name">{gift?.name ?? 'Подарок'}</h2>
+          <h2 className="gift-detail-name">
+            {gift?.name ?? 'Подарок'}
+            {gift?.kind === 'nft' ? <em className="gift-nft-badge">NFT</em> : null}
+          </h2>
           {gift ? <span className="gift-detail-rar">{RARITY_LABEL[gift.rarity]}</span> : null}
 
           <div className="gift-detail-list">

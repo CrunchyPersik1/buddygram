@@ -1,9 +1,10 @@
-import { useState } from 'react';
-import GiftDetail from './GiftDetail';
+import { lazy, Suspense, useState } from 'react';
 import GiftView from './GiftView';
 import { RARITY_GRADIENT, fmtBuddy, giftById } from '../lib/gifts';
 import type { Message } from '../lib/types';
 import { fmtTime } from '../lib/utils';
+
+const GiftDetail = lazy(() => import('./GiftDetail'));
 
 type Props = {
   message: Message;
@@ -66,18 +67,20 @@ export default function GiftMessage({ message, mine, senderName, recipientName, 
       </div>
 
       {open ? (
-        <GiftDetail
-          message={message}
-          from={senderName}
-          to={recipientName}
-          senderView={mine}
-          sellable={!mine}
-          onClose={() => setOpen(false)}
-          onSold={(credited) => {
-            setSoldAt(new Date().toISOString());
-            onSold?.(credited);
-          }}
-        />
+        <Suspense fallback={null}>
+          <GiftDetail
+            message={message}
+            from={senderName}
+            to={recipientName}
+            senderView={mine}
+            sellable={!mine}
+            onClose={() => setOpen(false)}
+            onSold={(credited) => {
+              setSoldAt(new Date().toISOString());
+              onSold?.(credited);
+            }}
+          />
+        </Suspense>
       ) : null}
     </>
   );

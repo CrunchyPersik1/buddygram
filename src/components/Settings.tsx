@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   claimBonus,
   fetchGifts,
@@ -17,9 +17,8 @@ import { GIFTS, NFT_GIFTS, RARITY_GRADIENT, RARITY_LABEL, fmtBuddy, giftById } f
 import { THEMES, applyTheme } from '../lib/theme';
 import type { Message, Profile, ProfilePatch } from '../lib/types';
 import { shrinkImage } from '../lib/utils';
-import AdminPanel from './AdminPanel';
+
 import Avatar from './Avatar';
-import GiftDetail from './GiftDetail';
 import GiftView from './GiftView';
 import ProfileBanner, { BannerSwatch } from './ProfileBanner';
 import {
@@ -39,6 +38,9 @@ import {
   IconTrash,
   IconUser,
 } from './Icons';
+
+const AdminPanel = lazy(() => import('./AdminPanel'));
+const GiftDetail = lazy(() => import('./GiftDetail'));
 
 type Section = 'profile' | 'appearance' | 'gifts' | 'themes' | 'account';
 
@@ -738,26 +740,32 @@ export default function Settings({ profile, onClose, onProfileChange, onToast }:
         </section>
       </div>
 
-      {adminOpen ? <AdminPanel onClose={() => setAdminOpen(false)} onToast={onToast} /> : null}
+      {adminOpen ? (
+        <Suspense fallback={null}>
+          <AdminPanel onClose={() => setAdminOpen(false)} onToast={onToast} />
+        </Suspense>
+      ) : null}
 
       {activeGift ? (
-        <GiftDetail
-          message={activeGift}
-          from={
-            senders[activeGift.sender_id] ? `@${senders[activeGift.sender_id].username}` : null
-          }
-          to={draft.display_name}
-          sellable
-          onClose={() => setActiveGift(null)}
-          onSold={(price) => {
-            const updated = { ...draft, buddy_balance: draft.buddy_balance + price };
-            setDraft(updated);
-            onProfileChange(updated);
-            setGifts((prev) => (prev ? prev.filter((x) => x.id !== activeGift.id) : prev));
-            setActiveGift(null);
-            onToast(`+${fmtBuddy(price)} buddy за подарок`);
-          }}
-        />
+        <Suspense fallback={null}>
+          <GiftDetail
+            message={activeGift}
+            from={
+              senders[activeGift.sender_id] ? `@${senders[activeGift.sender_id].username}` : null
+            }
+            to={draft.display_name}
+            sellable
+            onClose={() => setActiveGift(null)}
+            onSold={(price) => {
+              const updated = { ...draft, buddy_balance: draft.buddy_balance + price };
+              setDraft(updated);
+              onProfileChange(updated);
+              setGifts((prev) => (prev ? prev.filter((x) => x.id !== activeGift.id) : prev));
+              setActiveGift(null);
+              onToast(`+${fmtBuddy(price)} buddy за подарок`);
+            }}
+          />
+        </Suspense>
       ) : null}
     </div>
   );
