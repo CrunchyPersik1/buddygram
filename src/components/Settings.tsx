@@ -17,6 +17,7 @@ import { THEMES, applyTheme } from '../lib/theme';
 import type { Message, Profile, ProfilePatch } from '../lib/types';
 import { shrinkImage } from '../lib/utils';
 import Avatar from './Avatar';
+import GiftDetail from './GiftDetail';
 import GiftView from './GiftView';
 import ProfileBanner, { BannerSwatch } from './ProfileBanner';
 import {
@@ -75,6 +76,7 @@ export default function Settings({ profile, onClose, onProfileChange, onToast }:
   const [savedFlash, setSavedFlash] = useState(false);
 
   const [gifts, setGifts] = useState<Message[] | null>(null);
+  const [activeGift, setActiveGift] = useState<Message | null>(null);
   const [senders, setSenders] = useState<Record<string, Profile>>({});
   const [bonusBusy, setBonusBusy] = useState(false);
 
@@ -99,15 +101,17 @@ export default function Settings({ profile, onClose, onProfileChange, onToast }:
     fetchGifts(profile.id)
       .then(async (list) => {
         if (!alive) return;
-        setGifts(list);
+        // сначала подтягиваем отправителей, и только потом ставим gifts:
+        // иначе смена gifts перезапускает эффект и отменяет setSenders
         const ids = [...new Set(list.map((g) => g.sender_id))];
+        const map: Record<string, Profile> = {};
         if (ids.length) {
-          const ps = await fetchProfiles(ids);
-          if (!alive) return;
-          const map: Record<string, Profile> = {};
+          const ps = await fetchProfiles(ids).catch(() => []);
           ps.forEach((p) => (map[p.id] = p));
-          setSenders(map);
         }
+        if (!alive) return;
+        setSenders(map);
+        setGifts(list);
       })
       .catch(() => {
         if (alive) setGifts([]);
@@ -566,11 +570,17 @@ export default function Settings({ profile, onClose, onProfileChange, onToast }:
                         const def = giftById(g.gift_id);
                         const from = senders[g.sender_id];
                         return (
-                          <div className="tg-gift-cell" key={g.id} title={def?.name}>
+                          <button
+                            type="button"
+                            className="tg-gift-cell"
+                            key={g.id}
+                            title={def?.name}
+                            onClick={() => setActiveGift(g)}
+                          >
                             <GiftView id={g.gift_id ?? 'heart'} size={54} />
                             <b>{def?.name ?? 'Подарок'}</b>
                             <span>{from ? `@${from.username}` : '—'}</span>
-                          </div>
+                          </button>
                         );
                       })}
                     </div>
@@ -675,6 +685,26 @@ export default function Settings({ profile, onClose, onProfileChange, onToast }:
           </div>
         </section>
       </div>
+
+      {activeGift ? (
+        <GiftDetail
+          message={activeGift}
+          from={
+            senders[activeGift.sender_id] ? `@${senders[activeGift.sender_id].username}` : null
+          }
+          to={draft.display_name}
+          sellable
+          onClose={() => setActiveGift(null)}
+          onSold={(price) => {
+            const updated = { ...draft, buddy_balance: draft.buddy_balance + price };
+            setDraft(updated);
+            onProfileChange(updated);
+            setGifts((prev) => (prev ? prev.filter((x) => x.id !== activeGift.id) : prev));
+            setActiveGift(null);
+            onToast(`+${fmtBuddy(price)} buddy за подарок`);
+          }}
+        />
+      ) : null}
     </div>
   );
 }
