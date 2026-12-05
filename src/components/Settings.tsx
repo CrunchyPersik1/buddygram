@@ -3,6 +3,7 @@ import {
   claimBonus,
   fetchGifts,
   fetchProfiles,
+  isAdmin,
   isUsernameFree,
   publicMediaUrl,
   signOut,
@@ -16,6 +17,7 @@ import { GIFTS, RARITY_GRADIENT, RARITY_LABEL, fmtBuddy, giftById } from '../lib
 import { THEMES, applyTheme } from '../lib/theme';
 import type { Message, Profile, ProfilePatch } from '../lib/types';
 import { shrinkImage } from '../lib/utils';
+import AdminPanel from './AdminPanel';
 import Avatar from './Avatar';
 import GiftDetail from './GiftDetail';
 import GiftView from './GiftView';
@@ -77,6 +79,8 @@ export default function Settings({ profile, onClose, onProfileChange, onToast }:
 
   const [gifts, setGifts] = useState<Message[] | null>(null);
   const [activeGift, setActiveGift] = useState<Message | null>(null);
+  const [admin, setAdmin] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(false);
   const [senders, setSenders] = useState<Record<string, Profile>>({});
   const [bonusBusy, setBonusBusy] = useState(false);
 
@@ -94,6 +98,18 @@ export default function Settings({ profile, onClose, onProfileChange, onToast }:
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
+
+  useEffect(() => {
+    let alive = true;
+    isAdmin()
+      .then((ok) => {
+        if (alive) setAdmin(ok);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (section !== 'gifts' || gifts) return;
@@ -667,6 +683,14 @@ export default function Settings({ profile, onClose, onProfileChange, onToast }:
                   </div>
                 </div>
 
+                {admin ? (
+                  <button type="button" className="tg-row admin-entry" onClick={() => setAdminOpen(true)}>
+                    <IconSparkle size={19} />
+                    <span>Админ-панель</span>
+                    <IconChevronRight size={18} />
+                  </button>
+                ) : null}
+
                 <button type="button" className="tg-row danger" onClick={() => void signOut()}>
                   <IconLogout size={19} />
                   <span>Выйти из аккаунта</span>
@@ -685,6 +709,8 @@ export default function Settings({ profile, onClose, onProfileChange, onToast }:
           </div>
         </section>
       </div>
+
+      {adminOpen ? <AdminPanel onClose={() => setAdminOpen(false)} onToast={onToast} /> : null}
 
       {activeGift ? (
         <GiftDetail

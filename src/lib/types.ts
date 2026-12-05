@@ -47,3 +47,34 @@ export type ProfilePatch = Partial<
     | 'extra_usernames'
   >
 >;
+
+export type AdminStats = {
+  users: number;
+  users_week: number;
+  messages: number;
+  messages_day: number;
+  gifts: number;
+  gifts_sold: number;
+  balance: number;
+};
+
+export type AdminUser = {
+  id: string;
+  username: string;
+  display_name: string;
+  buddy_balance: number;
+  created_at: string;
+  messages: number;
+  gifts: number;
+  last_active: string | null;
+};
+
+export type AdminMessage = {
+  id: string;
+  kind: MessageKind;
+  body: string | null;
+  gift_id: string | null;
+  created_at: string;
+  sender: string | null;
+  recipient: string | null;
+};

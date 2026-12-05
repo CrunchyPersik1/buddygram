@@ -1,5 +1,12 @@
 import { supabase } from './supabase';
-import type { Message, Profile, ProfilePatch } from './types';
+import type {
+  AdminMessage,
+  AdminStats,
+  AdminUser,
+  Message,
+  Profile,
+  ProfilePatch,
+} from './types';
 import { emailFor } from './utils';
 
 /* ----------------------------- auth ----------------------------- */
@@ -291,4 +298,62 @@ export async function getSignedUrl(bucket: 'voice' | 'circle', path: string): Pr
 
 export function getAudioUrl(path: string): Promise<string> {
   return getSignedUrl('voice', path);
+}
+
+/* ----------------------------- админка ---------------------------- */
+
+export async function isAdmin(): Promise<boolean> {
+  const { data, error } = await supabase().rpc('is_admin');
+  if (error) return false;
+  return Boolean(data);
+}
+
+export async function adminStats(): Promise<AdminStats> {
+  const { data, error } = await supabase().rpc('admin_stats');
+  if (error) throw new Error(error.message);
+  return data as AdminStats;
+}
+
+export async function adminUsers(query = ''): Promise<AdminUser[]> {
+  const { data, error } = await supabase().rpc('admin_users', { p_query: query, p_limit: 200 });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as AdminUser[];
+}
+
+export async function adminAddBalance(userId: string, delta: number): Promise<number> {
+  const { data, error } = await supabase().rpc('admin_add_balance', { p_user: userId, p_delta: delta });
+  if (error) throw new Error(error.message);
+  return data as number;
+}
+
+export async function adminDeleteUser(userId: string): Promise<void> {
+  const { error } = await supabase().rpc('admin_delete_user', { p_user: userId });
+  if (error) throw new Error(error.message);
+}
+
+export async function adminSetGiftPrice(giftId: string, price: number): Promise<void> {
+  const { error } = await supabase().rpc('admin_set_gift_price', { p_gift: giftId, p_price: price });
+  if (error) throw new Error(error.message);
+}
+
+export async function adminMessages(limit = 60): Promise<AdminMessage[]> {
+  const { data, error } = await supabase().rpc('admin_messages', { p_limit: limit });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as AdminMessage[];
+}
+
+export async function adminDeleteMessage(id: string): Promise<void> {
+  const { error } = await supabase().rpc('admin_delete_message', { p_id: id });
+  if (error) throw new Error(error.message);
+}
+
+export type CatalogRow = { gift_id: string; name: string; price: number; rarity: string };
+
+export async function fetchCatalog(): Promise<CatalogRow[]> {
+  const { data, error } = await supabase()
+    .from('gift_catalog')
+    .select('gift_id, name, price, rarity')
+    .order('price', { ascending: true });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as CatalogRow[];
 }

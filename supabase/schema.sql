@@ -466,4 +466,233 @@ exception
   when undefined_object then null;
 end $$;
 
+
+-- ------------------------------------------------------------
+-- 12. Админка: доступ только у тех, кто в public.admins
+-- ------------------------------------------------------------
+-- админы: отдельная таблица, доступ только у тех, кто в ней
+create table if not exists public.admins (
+  user_id    uuid primary key references public.profiles(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+alter table public.admins enable row level security;
+
+drop policy if exists "admins_select_self" on public.admins;
+create policy "admins_select_self" on public.admins
+  for select to authenticated
+  using (user_id = auth.uid());
+
+grant select on public.admins to authenticated;
+
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (select 1 from public.admins where user_id = auth.uid());
+$$;
+
+grant execute on function public.is_admin() to authenticated;
+
+-- общая статистика
+create or replace function public.admin_stats()
+returns json
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v json;
+begin
+  if not public.is_admin() then
+    raise exception 'Нет доступа';
+  end if;
+
+  select json_build_object(
+    'users',        (select count(*) from public.profiles),
+    'users_week',   (select count(*) from public.profiles where created_at > now() - interval '7 days'),
+    'messages',     (select count(*) from public.messages),
+    'messages_day', (select count(*) from public.messages where created_at > now() - interval '24 hours'),
+    'gifts',        (select count(*) from public.messages where kind = 'gift'),
+    'gifts_sold',   (select count(*) from public.messages where gift_sold_at is not null),
+    'balance',      (select coalesce(sum(buddy_balance), 0) from public.profiles)
+  ) into v;
+
+  return v;
+end $$;
+
+grant execute on function public.admin_stats() to authenticated;
+
+-- список пользователей
+create or replace function public.admin_users(p_query text default null, p_limit integer default 200)
+returns table (
+  id            uuid,
+  username      text,
+  display_name  text,
+  buddy_balance integer,
+  created_at    timestamptz,
+  messages      bigint,
+  gifts         bigint,
+  last_active   timestamptz
+)
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not public.is_admin() then
+    raise exception 'Нет доступа';
+  end if;
+
+  return query
+    select p.id,
+           p.username,
+           p.display_name,
+           p.buddy_balance,
+           p.created_at,
+           (select count(*) from public.messages m
+             where m.sender_id = p.id or m.recipient_id = p.id) as messages,
+           (select count(*) from public.messages m
+             where m.recipient_id = p.id and m.kind = 'gift' and m.gift_sold_at is null) as gifts,
+           (select max(m.created_at) from public.messages m
+             where m.sender_id = p.id or m.recipient_id = p.id) as last_active
+      from public.profiles p
+     where p_query is null
+        or p_query = ''
+        or p.username ilike '%' || p_query || '%'
+        or p.display_name ilike '%' || p_query || '%'
+     order by p.created_at desc
+     limit greatest(1, least(p_limit, 500));
+end $$;
+
+grant execute on function public.admin_users(text, integer) to authenticated;
+
+-- выдать / списать buddy
+create or replace function public.admin_add_balance(p_user uuid, p_delta integer)
+returns integer
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_balance integer;
+begin
+  if not public.is_admin() then
+    raise exception 'Нет доступа';
+  end if;
+
+  update public.profiles
+     set buddy_balance = greatest(0, buddy_balance + p_delta)
+   where id = p_user
+   returning buddy_balance into v_balance;
+
+  if v_balance is null then
+    raise exception 'Пользователь не найден';
+  end if;
+
+  return v_balance;
+end $$;
+
+grant execute on function public.admin_add_balance(uuid, integer) to authenticated;
+
+-- удалить пользователя целиком
+create or replace function public.admin_delete_user(p_user uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not public.is_admin() then
+    raise exception 'Нет доступа';
+  end if;
+  if p_user = auth.uid() then
+    raise exception 'Себя удалять нельзя';
+  end if;
+
+  delete from public.messages where sender_id = p_user or recipient_id = p_user;
+  delete from public.profiles where id = p_user;
+  delete from auth.users where id = p_user;
+end $$;
+
+grant execute on function public.admin_delete_user(uuid) to authenticated;
+
+-- цена подарка
+create or replace function public.admin_set_gift_price(p_gift text, p_price integer)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not public.is_admin() then
+    raise exception 'Нет доступа';
+  end if;
+  if p_price is null or p_price < 0 then
+    raise exception 'Цена должна быть положительной';
+  end if;
+
+  update public.gift_catalog set price = p_price where gift_id = p_gift;
+  if not found then
+    raise exception 'Такого подарка нет';
+  end if;
+end $$;
+
+grant execute on function public.admin_set_gift_price(text, integer) to authenticated;
+
+-- последние сообщения
+create or replace function public.admin_messages(p_limit integer default 60)
+returns table (
+  id         uuid,
+  kind       text,
+  body       text,
+  gift_id    text,
+  created_at timestamptz,
+  sender     text,
+  recipient  text
+)
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not public.is_admin() then
+    raise exception 'Нет доступа';
+  end if;
+
+  return query
+    select m.id, m.kind, m.body, m.gift_id, m.created_at, s.username, r.username
+      from public.messages m
+      left join public.profiles s on s.id = m.sender_id
+      left join public.profiles r on r.id = m.recipient_id
+     order by m.created_at desc
+     limit greatest(1, least(p_limit, 200));
+end $$;
+
+grant execute on function public.admin_messages(integer) to authenticated;
+
+create or replace function public.admin_delete_message(p_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not public.is_admin() then
+    raise exception 'Нет доступа';
+  end if;
+  delete from public.messages where id = p_id;
+end $$;
+
+grant execute on function public.admin_delete_message(uuid) to authenticated;
+
+-- владелец
+insert into public.admins (user_id)
+select id from public.profiles where username = 'sleepyusa'
+on conflict (user_id) do nothing;
+
+
 -- Готово.
