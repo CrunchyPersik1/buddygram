@@ -3,7 +3,7 @@ import { fetchGifts } from '../lib/api';
 import { giftById } from '../lib/gifts';
 import type { Message, Profile } from '../lib/types';
 import Avatar from './Avatar';
-import Gift3D from './Gift3D';
+import GiftView from './GiftView';
 import ProfileBanner from './ProfileBanner';
 import { IconAt, IconClose, IconGift, IconSend } from './Icons';
 
@@ -78,7 +78,7 @@ export default function ProfileCard({ profile, online, onClose, onMessage, onGif
               <div className="profile-gifts-row">
                 {gifts.slice(0, 12).map((g) => (
                   <div className="profile-gift" key={g.id} title={giftById(g.gift_id)?.name}>
-                    <Gift3D id={g.gift_id ?? 'heart'} size={48} />
+                    <GiftView id={g.gift_id ?? 'heart'} size={48} />
                   </div>
                 ))}
               </div>
