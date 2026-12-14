@@ -16,8 +16,8 @@ type Props = {
  * Обычные 11 — оригинальные Lottie-анимации Telegram (.tgs): от 80px
  * проигрывается анимация, мельче берётся WebP-превью.
  *
- * Коллекционные (NFT) — обычная картинка с живой CSS-анимацией
- * (парение, дыхание, блик), без 3D-модели.
+ * Коллекционные (NFT) — исходный арт без всяких моделей: анимируем
+ * саму картинку (своё движение на каждый подарок + ореол и блик).
  *
  * lottie-web (~180 КБ) подгружается динамически и только когда анимация
  * реально нужна: на первом экране его нет в бандле.
@@ -122,22 +122,33 @@ export default function GiftView({ id, size = 72, loop = true, className }: Prop
 
   if (mode === 'nft') {
     const src = `${import.meta.env.BASE_URL}gifts/nft/${id}.webp`;
+    const cls = [
+      'gift-nft',
+      `gift-nft--${id}`,
+      size >= NFT_SHINE_FROM ? 'gift-nft-lg' : '',
+      className ?? '',
+    ]
+      .filter(Boolean)
+      .join(' ');
     return (
       <span
-        className={`gift-nft${size >= NFT_SHINE_FROM ? ' gift-nft-lg' : ''}${className ? ' ' + className : ''}`}
+        className={cls}
         style={{ width: size, height: size, ['--nft-art' as string]: `url(${src})` }}
       >
-        <img
-          className="gift-nft-art"
-          src={src}
-          width={size}
-          height={size}
-          alt=""
-          draggable={false}
-          decoding="async"
-          onError={() => setDegraded(2)}
-        />
-        {size >= NFT_SHINE_FROM ? <span className="gift-nft-shine" aria-hidden /> : null}
+        {/* оболочка двигается целиком, чтобы блик всегда совпадал с артом */}
+        <span className="gift-nft-body">
+          <img
+            className="gift-nft-art"
+            src={src}
+            width={size}
+            height={size}
+            alt=""
+            draggable={false}
+            decoding="async"
+            onError={() => setDegraded(2)}
+          />
+          {size >= NFT_SHINE_FROM ? <span className="gift-nft-shine" aria-hidden /> : null}
+        </span>
       </span>
     );
   }

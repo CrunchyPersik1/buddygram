@@ -3112,6 +3112,17 @@ html[data-theme='fog'] .gift-send {
   animation: nftHalo 4.6s ease-in-out infinite;
 }
 
+/* арт не меняется — двигается вся оболочка, блик едет вместе с ним */
+.gift-nft-body {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 55%;
+  animation: nftFloat 5.2s ease-in-out infinite;
+  will-change: transform;
+}
+
 .gift-nft-art {
   position: relative;
   width: 100%;
@@ -3120,8 +3131,28 @@ html[data-theme='fog'] .gift-send {
   user-select: none;
   -webkit-user-drag: none;
   filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.38));
-  animation: nftFloat 5.2s ease-in-out infinite;
-  will-change: transform;
+}
+
+/* у каждого коллекционного подарка своё движение */
+.gift-nft--jelly-bunny .gift-nft-body {
+  transform-origin: 50% 78%;
+  animation: nftJelly 3.6s ease-in-out infinite;
+}
+.gift-nft--berry-box .gift-nft-body {
+  transform-origin: 50% 82%;
+  animation: nftBerry 3.2s ease-in-out infinite;
+}
+.gift-nft--jingle-bells .gift-nft-body {
+  transform-origin: 50% 12%;
+  animation: nftBells 2.8s ease-in-out infinite;
+}
+.gift-nft--santa-hat .gift-nft-body {
+  transform-origin: 50% 80%;
+  animation: nftHat 4.2s ease-in-out infinite;
+}
+.gift-nft--scared-cat .gift-nft-body {
+  transform-origin: 50% 82%;
+  animation: nftCat 4.4s ease-in-out infinite;
 }
 
 /* блик, скользящий по самому арту (маска повторяет силуэт картинки) */
@@ -3161,6 +3192,47 @@ html[data-theme='fog'] .gift-send {
   }
 }
 
+/* желе дрожит и пружинит */
+@keyframes nftJelly {
+  0%, 100% { transform: translateY(0) scale(1, 1) rotate(0); }
+  18% { transform: translateY(4%) scale(1.07, 0.93) rotate(-2deg); }
+  38% { transform: translateY(-4%) scale(0.94, 1.06) rotate(2deg); }
+  58% { transform: translateY(1%) scale(1.04, 0.97) rotate(-1deg); }
+  78% { transform: translateY(-1%) scale(0.98, 1.02) rotate(1deg); }
+}
+
+/* коробка подпрыгивает и приземляется с приседом */
+@keyframes nftBerry {
+  0%, 62%, 100% { transform: translateY(0) scale(1, 1) rotate(0); }
+  10% { transform: translateY(-9%) scale(0.96, 1.05) rotate(-3deg); }
+  23% { transform: translateY(-1%) scale(1.05, 0.95) rotate(2deg); }
+  36% { transform: translateY(-6%) scale(0.98, 1.03) rotate(-1deg); }
+  49% { transform: translateY(0) scale(1.02, 0.99) rotate(0); }
+}
+
+/* бубенцы качаются как маятник */
+@keyframes nftBells {
+  0%, 100% { transform: rotate(-10deg) translateY(0); }
+  25% { transform: rotate(0deg) translateY(2%); }
+  50% { transform: rotate(10deg) translateY(0); }
+  75% { transform: rotate(0deg) translateY(2%); }
+}
+
+/* шапка мягко колышется */
+@keyframes nftHat {
+  0%, 100% { transform: translateY(1%) rotate(-6deg) scale(1); }
+  50% { transform: translateY(-3%) rotate(6deg) scale(1.02); }
+}
+
+/* кот вздрагивает и подскакивает */
+@keyframes nftCat {
+  0%, 60%, 100% { transform: translate(0, 0) scale(1); }
+  68% { transform: translate(-2%, -10%) scale(1.05, 0.98); }
+  76% { transform: translate(2%, -5%) scale(0.98, 1.03); }
+  84% { transform: translate(-1%, 0) scale(1.02, 0.99); }
+  92% { transform: translate(0, 0) scale(1); }
+}
+
 @keyframes nftHalo {
   0%,
   100% {
@@ -3193,9 +3265,9 @@ html[data-theme='fog'] .gift-send {
 
 @media (prefers-reduced-motion: reduce) {
   .gift-nft::before,
-  .gift-nft-art,
+  .gift-nft .gift-nft-body,
   .gift-nft-shine {
-    animation: none;
+    animation: none !important;
   }
   .gift-nft-shine {
     display: none;
