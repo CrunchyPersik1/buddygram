@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
+import { readCache, writeCache } from './lib/cache';
 import { getConfig } from './lib/config';
 import { supabase } from './lib/supabase';
 import type { Profile } from './lib/types';
@@ -27,6 +28,14 @@ export default function App() {
       .then(({ data }) => {
         if (!alive) return;
         setSession(data.session);
+        // сразу показываем сохранённый профиль, пока сервер его перепроверяет
+        if (data.session) {
+          const cached = readCache<Profile>(`profile:${data.session.user.id}`);
+          if (cached) {
+            setProfile(cached);
+            setProfileChecked(true);
+          }
+        }
         setBooting(false);
       })
       .catch(() => {
@@ -50,7 +59,13 @@ export default function App() {
       return;
     }
     let alive = true;
-    setProfileChecked(false);
+    const cached = readCache<Profile>(`profile:${session.user.id}`);
+    if (cached) {
+      setProfile(cached);
+      setProfileChecked(true);
+    } else {
+      setProfileChecked(false);
+    }
     supabase()
       .from('profiles')
       .select('*')
@@ -58,7 +73,9 @@ export default function App() {
       .maybeSingle()
       .then(({ data }) => {
         if (!alive) return;
-        setProfile((data as Profile) ?? null);
+        const next = (data as Profile) ?? null;
+        setProfile(next);
+        if (next) writeCache(`profile:${session.user.id}`, next);
         setProfileChecked(true);
       });
     return () => {

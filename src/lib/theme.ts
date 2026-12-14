@@ -1,4 +1,4 @@
-export type ThemeId = 'buddy' | 'toxin' | 'fog' | 'lava' | 'cyber';
+export type ThemeId = 'buddy' | 'toxin' | 'fog' | 'lava' | 'cyber' | 'aurora' | 'sakura' | 'sunset' | 'ocean';
 
 export type ThemeDef = {
   id: ThemeId;
@@ -37,6 +37,30 @@ export const THEMES: ThemeDef[] = [
     name: 'КиберВолна',
     tagline: 'Электрический циан и маджента',
     swatch: ['#041220', '#00e5ff', '#ff2fb9'],
+  },
+  {
+    id: 'aurora',
+    name: 'Северное сияние',
+    tagline: 'Мята и лёд на тёмном небе',
+    swatch: ['#06121b', '#37f5b5', '#7dd3fc'],
+  },
+  {
+    id: 'sakura',
+    name: 'Сакура',
+    tagline: 'Розовый свет вишнёвой ночи',
+    swatch: ['#1b0b16', '#ff7eb6', '#ffd1e8'],
+  },
+  {
+    id: 'sunset',
+    name: 'Закат',
+    tagline: 'Тёплый оранжевый и золото',
+    swatch: ['#1a0f16', '#ff8a5c', '#ffd166'],
+  },
+  {
+    id: 'ocean',
+    name: 'Глубокий океан',
+    tagline: 'Синяя бездна и бирюза',
+    swatch: ['#041224', '#3b82f6', '#2dd4bf'],
   },
 ];
 

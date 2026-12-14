@@ -125,6 +125,98 @@ html[data-theme='cyber'] {
   --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='%2300e5ff' fill-opacity='0.055'%3E%3Ccircle cx='18' cy='24' r='3'/%3E%3Cpath d='M64 14l3.4 7.6L75 25l-7.6 3.4L64 36l-3.4-7.6L53 25l7.6-3.4z'/%3E%3Ccircle cx='108' cy='76' r='2.6'/%3E%3Cpath d='M26 92c0-5.4 4.2-9 9-9 2.8 0 5.2 1.4 6.8 3.4C43.4 84.4 45.8 83 48.6 83c4.8 0 9 3.6 9 9 0 7.8-9 14-15.8 18.4C35 106 26 99.8 26 92z'/%3E%3C/g%3E%3C/svg%3E");
 }
 
+html[data-theme='aurora'] {
+  --bg: #06121b;
+  --bg-soft: #081a24;
+  --panel: rgba(55, 245, 181, 0.055);
+  --panel-strong: rgba(55, 245, 181, 0.1);
+  --border: rgba(125, 211, 252, 0.13);
+  --border-strong: rgba(125, 211, 252, 0.26);
+  --text: #e5fff6;
+  --text-dim: #9ccfc0;
+  --text-faint: #6e9c92;
+  --accent: #37f5b5;
+  --accent-2: #7dd3fc;
+  --accent-soft: rgba(55, 245, 181, 0.14);
+  --bubble-in: #0c2430;
+  --bubble-out-a: #0d5a4b;
+  --bubble-out-b: #0a3d3c;
+  --bubble-ink: #eafff8;
+  --bubble-meta-ink: rgba(234, 255, 248, 0.62);
+  --header-bg: rgba(6, 18, 27, 0.72);
+  --glow: rgba(55, 245, 181, 0.45);
+  --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='%2337f5b5' fill-opacity='0.05'%3E%3Ccircle cx='18' cy='24' r='3'/%3E%3Cpath d='M64 14l3.4 7.6L75 25l-7.6 3.4L64 36l-3.4-7.6L53 25l7.6-3.4z'/%3E%3Ccircle cx='108' cy='76' r='2.6'/%3E%3Cpath d='M26 92c0-5.4 4.2-9 9-9 2.8 0 5.2 1.4 6.8 3.4C43.4 84.4 45.8 83 48.6 83c4.8 0 9 3.6 9 9 0 7.8-9 14-15.8 18.4C35 106 26 99.8 26 92z'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+html[data-theme='sakura'] {
+  --bg: #1b0b16;
+  --bg-soft: #24101d;
+  --panel: rgba(255, 126, 182, 0.06);
+  --panel-strong: rgba(255, 126, 182, 0.11);
+  --border: rgba(255, 209, 232, 0.13);
+  --border-strong: rgba(255, 209, 232, 0.26);
+  --text: #fff1f8;
+  --text-dim: #d7a8c5;
+  --text-faint: #a97d9b;
+  --accent: #ff7eb6;
+  --accent-2: #ffd1e8;
+  --accent-soft: rgba(255, 126, 182, 0.16);
+  --bubble-in: #2c1424;
+  --bubble-out-a: #7a2c56;
+  --bubble-out-b: #541d3c;
+  --bubble-ink: #fff4fa;
+  --bubble-meta-ink: rgba(255, 244, 250, 0.62);
+  --header-bg: rgba(27, 11, 22, 0.72);
+  --glow: rgba(255, 126, 182, 0.5);
+  --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='%23ff7eb6' fill-opacity='0.05'%3E%3Ccircle cx='18' cy='24' r='3'/%3E%3Cpath d='M64 14l3.4 7.6L75 25l-7.6 3.4L64 36l-3.4-7.6L53 25l7.6-3.4z'/%3E%3Ccircle cx='108' cy='76' r='2.6'/%3E%3Cpath d='M26 92c0-5.4 4.2-9 9-9 2.8 0 5.2 1.4 6.8 3.4C43.4 84.4 45.8 83 48.6 83c4.8 0 9 3.6 9 9 0 7.8-9 14-15.8 18.4C35 106 26 99.8 26 92z'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+html[data-theme='sunset'] {
+  --bg: #1a0f16;
+  --bg-soft: #241319;
+  --panel: rgba(255, 138, 92, 0.06);
+  --panel-strong: rgba(255, 138, 92, 0.11);
+  --border: rgba(255, 209, 102, 0.13);
+  --border-strong: rgba(255, 209, 102, 0.26);
+  --text: #fff4ea;
+  --text-dim: #e0b49a;
+  --text-faint: #b78a72;
+  --accent: #ff8a5c;
+  --accent-2: #ffd166;
+  --accent-soft: rgba(255, 138, 92, 0.16);
+  --bubble-in: #2e1a1a;
+  --bubble-out-a: #8a3a20;
+  --bubble-out-b: #5c2718;
+  --bubble-ink: #fff7ee;
+  --bubble-meta-ink: rgba(255, 247, 238, 0.62);
+  --header-bg: rgba(26, 15, 22, 0.72);
+  --glow: rgba(255, 138, 92, 0.5);
+  --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='%23ff8a5c' fill-opacity='0.05'%3E%3Ccircle cx='18' cy='24' r='3'/%3E%3Cpath d='M64 14l3.4 7.6L75 25l-7.6 3.4L64 36l-3.4-7.6L53 25l7.6-3.4z'/%3E%3Ccircle cx='108' cy='76' r='2.6'/%3E%3Cpath d='M26 92c0-5.4 4.2-9 9-9 2.8 0 5.2 1.4 6.8 3.4C43.4 84.4 45.8 83 48.6 83c4.8 0 9 3.6 9 9 0 7.8-9 14-15.8 18.4C35 106 26 99.8 26 92z'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+html[data-theme='ocean'] {
+  --bg: #041224;
+  --bg-soft: #071a31;
+  --panel: rgba(59, 130, 246, 0.06);
+  --panel-strong: rgba(59, 130, 246, 0.11);
+  --border: rgba(45, 212, 191, 0.13);
+  --border-strong: rgba(45, 212, 191, 0.26);
+  --text: #eaf6ff;
+  --text-dim: #99bcdb;
+  --text-faint: #6b90b2;
+  --accent: #3b82f6;
+  --accent-2: #2dd4bf;
+  --accent-soft: rgba(59, 130, 246, 0.16);
+  --bubble-in: #0a2038;
+  --bubble-out-a: #154e8c;
+  --bubble-out-b: #0d3563;
+  --bubble-ink: #f0f9ff;
+  --bubble-meta-ink: rgba(240, 249, 255, 0.62);
+  --header-bg: rgba(4, 18, 36, 0.74);
+  --glow: rgba(59, 130, 246, 0.45);
+  --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='%233b82f6' fill-opacity='0.05'%3E%3Ccircle cx='18' cy='24' r='3'/%3E%3Cpath d='M64 14l3.4 7.6L75 25l-7.6 3.4L64 36l-3.4-7.6L53 25l7.6-3.4z'/%3E%3Ccircle cx='108' cy='76' r='2.6'/%3E%3Cpath d='M26 92c0-5.4 4.2-9 9-9 2.8 0 5.2 1.4 6.8 3.4C43.4 84.4 45.8 83 48.6 83c4.8 0 9 3.6 9 9 0 7.8-9 14-15.8 18.4C35 106 26 99.8 26 92z'/%3E%3C/g%3E%3C/svg%3E");
+}
+
 html[data-theme='toxin'] body {
   background-image:
     radial-gradient(900px 620px at 10% -10%, rgba(180, 255, 0, 0.14), transparent 62%),
@@ -144,6 +236,26 @@ html[data-theme='cyber'] body {
   background-image:
     radial-gradient(900px 620px at 10% -10%, rgba(0, 229, 255, 0.18), transparent 62%),
     radial-gradient(760px 560px at 100% 108%, rgba(255, 47, 185, 0.13), transparent 60%);
+}
+html[data-theme='aurora'] body {
+  background-image:
+    radial-gradient(900px 620px at 8% -12%, rgba(55, 245, 181, 0.18), transparent 62%),
+    radial-gradient(760px 560px at 102% 106%, rgba(125, 211, 252, 0.14), transparent 60%);
+}
+html[data-theme='sakura'] body {
+  background-image:
+    radial-gradient(900px 620px at 8% -12%, rgba(255, 126, 182, 0.2), transparent 62%),
+    radial-gradient(760px 560px at 102% 106%, rgba(255, 209, 232, 0.12), transparent 60%);
+}
+html[data-theme='sunset'] body {
+  background-image:
+    radial-gradient(900px 620px at 8% -12%, rgba(255, 138, 92, 0.2), transparent 62%),
+    radial-gradient(760px 560px at 102% 106%, rgba(255, 209, 102, 0.13), transparent 60%);
+}
+html[data-theme='ocean'] body {
+  background-image:
+    radial-gradient(900px 620px at 8% -12%, rgba(59, 130, 246, 0.2), transparent 62%),
+    radial-gradient(760px 560px at 102% 106%, rgba(45, 212, 191, 0.13), transparent 60%);
 }
 
 .brand-mark {

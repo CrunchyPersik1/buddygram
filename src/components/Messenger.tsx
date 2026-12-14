@@ -10,6 +10,7 @@ import {
   sendText,
   sendVoice,
 } from '../lib/api';
+import { readCache, writeCache } from '../lib/cache';
 import { supabase } from '../lib/supabase';
 import { applyTheme } from '../lib/theme';
 import type { Message, Profile } from '../lib/types';
@@ -31,10 +32,13 @@ export default function Messenger({ session, profile }: Props) {
   const me = session.user.id;
 
   const [meProfile, setMeProfile] = useState<Profile>(profile);
-  const [profiles, setProfiles] = useState<Record<string, Profile>>({ [profile.id]: profile });
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [activePeer, setActivePeer] = useState<string | null>(null);
+  const [profiles, setProfiles] = useState<Record<string, Profile>>(() => ({
+    ...(readCache<Record<string, Profile>>(`profiles:${me}`) ?? {}),
+    [profile.id]: profile,
+  }));
+  const [messages, setMessages] = useState<Message[]>(() => readCache<Message[]>(`messages:${me}`) ?? []);
+  const [loading, setLoading] = useState(() => !readCache<Message[]>(`messages:${me}`));
+  const [activePeer, setActivePeer] = useState<string | null>(() => readCache<string | null>(`active:${me}`) ?? null);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Profile[] | null>(null);
   const [searching, setSearching] = useState(false);
@@ -57,6 +61,17 @@ export default function Messenger({ session, profile }: Props) {
   useEffect(() => {
     profilesRef.current = profiles;
   }, [profiles]);
+
+  /* локальный снимок экрана — чтобы возврат во вкладку не показывал пустоту */
+  useEffect(() => {
+    writeCache(`messages:${me}`, messages.slice(-200));
+  }, [messages, me]);
+  useEffect(() => {
+    writeCache(`profiles:${me}`, profiles);
+  }, [profiles, me]);
+  useEffect(() => {
+    writeCache(`active:${me}`, activePeer);
+  }, [activePeer, me]);
 
   useEffect(() => {
     applyTheme(meProfile.theme);
