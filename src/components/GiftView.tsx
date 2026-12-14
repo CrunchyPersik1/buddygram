@@ -16,8 +16,9 @@ type Props = {
  * Обычные 11 — оригинальные Lottie-анимации Telegram (.tgs): от 80px
  * проигрывается анимация, мельче берётся WebP-превью.
  *
- * Коллекционные (NFT) — исходный арт без всяких моделей: анимируем
- * саму картинку (своё движение на каждый подарок + ореол и блик).
+ * Коллекционные (NFT) — тот же самый арт, что и раньше, но с официальной
+ * анимацией Telegram из `thumb.tgs`: модель, цвета и фон не меняются.
+ * Пока анимация грузится, виден HD-каркас из того же файла.
  *
  * lottie-web (~180 КБ) подгружается динамически и только когда анимация
  * реально нужна: на первом экране его нет в бандле.
@@ -57,6 +58,32 @@ function loadAnimationData(id: string): Promise<unknown> {
         throw err;
       });
     inflight.set(id, request);
+  }
+  return request;
+}
+
+const nftDataCache = new Map<string, unknown>();
+const nftInflight = new Map<string, Promise<unknown>>();
+
+function loadNftAnimationData(id: string): Promise<unknown> {
+  const cached = nftDataCache.get(id);
+  if (cached) return Promise.resolve(cached);
+
+  let request = nftInflight.get(id);
+  if (!request) {
+    const url = `${import.meta.env.BASE_URL}gifts/nft/lottie/${id}.json`;
+    request = fetch(url)
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
+      .then((data) => {
+        nftDataCache.set(id, data);
+        nftInflight.delete(id);
+        return data;
+      })
+      .catch((err) => {
+        nftInflight.delete(id);
+        throw err;
+      });
+    nftInflight.set(id, request);
   }
   return request;
 }
@@ -116,16 +143,57 @@ export default function GiftView({ id, size = 72, loop = true, className }: Prop
     };
   }, [id, loop, mode]);
 
+  // NFT: официальная анимация того же арта (не модель, не перекраска)
+  useEffect(() => {
+    if (mode !== 'nft' || !wantAnimation) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let anim: AnimationItem | null = null;
+    let cancelled = false;
+    let reveal = 0;
+
+    setReady(false);
+
+    Promise.all([loadPlayer(), loadNftAnimationData(id)])
+      .then(([lottie, data]) => {
+        if (cancelled || !host.current) return;
+        anim = lottie.loadAnimation({
+          container: host.current,
+          renderer: 'svg',
+          loop,
+          autoplay: true,
+          animationData: data,
+        });
+        anim.addEventListener('DOMLoaded', () => {
+          if (!cancelled) setReady(true);
+        });
+        reveal = window.setTimeout(() => {
+          if (!cancelled) setReady(true);
+        }, 500);
+      })
+      .catch(() => {
+        // не загрузилось — остаётся прежняя картинка с CSS-движением
+        if (!cancelled) setReady(false);
+      });
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(reveal);
+      anim?.destroy();
+    };
+  }, [id, loop, mode, wantAnimation]);
+
   if (mode === 'emoji') {
     return <GiftArt id={id} size={size} animated={loop} className={className} />;
   }
 
   if (mode === 'nft') {
-    const src = `${import.meta.env.BASE_URL}gifts/nft/${id}.webp`;
+    const hd = wantAnimation;
+    const src = `${import.meta.env.BASE_URL}gifts/nft/${hd ? 'hd/' : ''}${id}.webp`;
     const cls = [
       'gift-nft',
       `gift-nft--${id}`,
       size >= NFT_SHINE_FROM ? 'gift-nft-lg' : '',
+      hd && ready ? 'gift-nft--animated' : '',
       className ?? '',
     ]
       .filter(Boolean)
@@ -135,7 +203,6 @@ export default function GiftView({ id, size = 72, loop = true, className }: Prop
         className={cls}
         style={{ width: size, height: size, ['--nft-art' as string]: `url(${src})` }}
       >
-        {/* оболочка двигается целиком, чтобы блик всегда совпадал с артом */}
         <span className="gift-nft-body">
           <img
             className="gift-nft-art"
@@ -147,6 +214,7 @@ export default function GiftView({ id, size = 72, loop = true, className }: Prop
             decoding="async"
             onError={() => setDegraded(2)}
           />
+          {hd ? <div ref={host} className="gift-nft-lottie" style={{ opacity: ready ? 1 : 0 }} aria-hidden /> : null}
           {size >= NFT_SHINE_FROM ? <span className="gift-nft-shine" aria-hidden /> : null}
         </span>
       </span>
@@ -157,7 +225,7 @@ export default function GiftView({ id, size = 72, loop = true, className }: Prop
     return (
       <img
         className={`gift-img${className ? ' ' + className : ''}`}
-        src={`${import.meta.env.BASE_URL}gifts/webp/${id}.webp`}
+        src={`${import.meta.env.BASE_URL}gifts/webp/${wantAnimation ? 'hd/' : ''}${id}.webp`}
         width={size}
         height={size}
         alt=""
@@ -175,7 +243,7 @@ export default function GiftView({ id, size = 72, loop = true, className }: Prop
     >
       <img
         className="gift-anim-still"
-        src={`${import.meta.env.BASE_URL}gifts/webp/${id}.webp`}
+        src={`${import.meta.env.BASE_URL}gifts/webp/${wantAnimation ? 'hd/' : ''}${id}.webp`}
         width={size}
         height={size}
         alt=""

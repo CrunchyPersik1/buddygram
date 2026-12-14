@@ -3089,7 +3089,7 @@ html[data-theme='fog'] .gift-send {
   opacity: 0.6;
 }
 
-/* Коллекционные (NFT): обычный арт + живая CSS-анимация, без 3D-модели */
+/* Коллекционные (NFT): прежний арт + официальная анимация Telegram */
 .gift-nft {
   position: relative;
   display: inline-grid;
@@ -3133,6 +3133,29 @@ html[data-theme='fog'] .gift-send {
   filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.38));
 }
 
+/* официальная анимация того же арта: показываем центральную часть 512-го кадра,
+   как это делает превью Fragment, без изменения самой модели */
+.gift-nft-lottie {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.gift-nft-lottie svg {
+  transform: scale(2);
+  transform-origin: 50% 50%;
+}
+
+/* когда анимация загружена, убираем подложку и CSS-движение */
+.gift-nft--animated .gift-nft-art,
+.gift-nft--animated .gift-nft-shine {
+  display: none;
+}
+.gift-nft--animated .gift-nft-body {
+  animation: none;
+}
+
+/* запасное CSS-движение, если анимация не загрузилась */
 /* у каждого коллекционного подарка своё движение */
 .gift-nft--jelly-bunny .gift-nft-body {
   transform-origin: 50% 78%;
